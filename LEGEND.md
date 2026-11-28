@@ -45,7 +45,7 @@ Examples below use fictional names (`wren-halvorsen`, `lisbon`, `the-copper-kett
 | training day | `data/training/training-<date>.md` | the fitness coach | what the owner did in a session, in their words |
 | lab report | `data/body/labs/lab-<date>.md` | by hand, from the PDF | one lab report / visit / scan: every value transcribed, flat key markers in frontmatter |
 | labs index | `data/body/labs/labs.md` | by hand, with every new report | the list of every report and the marker-by-date table |
-| agent memory | `data/agents/<role>/` | the agent | an agent's own memory; psychologist sessions never propagate |
+| agent memory | `agents/<role>/` | the agent | an agent's own memory; psychologist sessions never propagate |
 | agent persona | `agents/<role>/AGENT.md` `persona:` | by hand | the name and profile the owner gives an agent (optional) |
 
 `city` vs `place` is the distinction that keeps getting lost: **Lisbon is a city, The Copper
@@ -140,7 +140,7 @@ edge_dates:
   not in the field's list, an unknown attribute) as mechanical `edge-dates-invalid`, with no
   auto-fix.
 - "(ex-Northwind)" prose is a candidate, not an edge: `tools/migrations/dated-edge-candidates.py`
-  writes a read-only review list to `data/agents/tech-maintainer/reports/`; close each one by hand
+  writes a read-only review list to `agents/tech-maintainer/log/reports/`; close each one by hand
   with evidence.
 
 `role:` is a free-text title ("Co-founder & CEO") and stays a string; `role_type:` carries the

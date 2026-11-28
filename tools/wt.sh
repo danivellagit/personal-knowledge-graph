@@ -3,7 +3,7 @@
 # another agent's pull. Every worktree shares the same .git (objects, refs, config, hooks).
 #
 #   tools/wt.sh new    <agent>                    # a NEW agent: worktree + agents/<agent>/ from
-#                                                 #   agents/_template + data/agents/<agent>/memory.md
+#                                                 #   agents/_template + agents/<agent>/memory.md
 #   tools/wt.sh init   <agent>                    # idempotent: create/repair /workspace/wt/<agent>
 #   tools/wt.sh sync   <agent>                    # start of turn: fetch + rebase onto origin/main
 #   tools/wt.sh sync   <agent> "message" PATH...  # end of turn: add ONLY these paths, commit,
@@ -95,19 +95,21 @@ cmd_new() {
   local wt="$WT_ROOT/$a"
   NEW_AGENT=1 cmd_init "$a" || return 1
   if [ -e "$wt/agents/$a/AGENT.md" ]; then echo "wt: agents/$a/AGENT.md already exists, nothing copied"; else
-    mkdir -p "$wt/agents/$a/routines"
+    mkdir -p "$wt/agents/$a"
+    # the whole Agent OS skeleton: every folder with its README (agents/README.md, "The skeleton")
+    (cd "$wt/agents/_template" && find . -type f ! -name AGENT.md ! -name memory.md ! -name '_routine-template.md' -print) \
+      | while read -r f; do mkdir -p "$wt/agents/$a/$(dirname "$f")"; cp "$wt/agents/_template/$f" "$wt/agents/$a/$f"; done
     sed "s/<role>/$a/g" "$wt/agents/_template/AGENT.md" > "$wt/agents/$a/AGENT.md"
-    : > "$wt/agents/$a/routines/.gitkeep"
-    echo "wt: created agents/$a/AGENT.md from the template (fill it in)"
+    echo "wt: created agents/$a/ from the template, every folder of the skeleton (fill AGENT.md in)"
   fi
-  if [ ! -e "$wt/data/agents/$a/memory.md" ]; then
-    mkdir -p "$wt/data/agents/$a"
+  if [ ! -e "$wt/agents/$a/memory.md" ]; then
+    mkdir -p "$wt/agents/$a"
     printf '# %s memory\n\nRelated: [[_me]]\n\n## Agreements\n- (none yet)\n\n## Open\n- (none yet)\n\n## Log\n- %s: created.\n' \
-      "$a" "$(date +%F)" > "$wt/data/agents/$a/memory.md"
-    echo "wt: created data/agents/$a/memory.md"
+      "$a" "$(date +%F)" > "$wt/agents/$a/memory.md"
+    echo "wt: created agents/$a/memory.md"
   fi
   echo "wt: next: fill agents/$a/AGENT.md, add your row to agents/README.md and your line to AGENTS.md + CLAUDE.md, then"
-  echo "    tools/wt.sh sync $a \"$a: onboarding\" agents/$a data/agents/$a agents/README.md AGENTS.md CLAUDE.md"
+  echo "    tools/wt.sh sync $a \"$a: onboarding\" agents/$a agents/README.md AGENTS.md CLAUDE.md"
 }
 
 cmd_init() {
@@ -258,7 +260,7 @@ cmd_doctor() {
   for a in $(agents); do
     [ -f "$MAIN/agents/$a/AGENT.md" ] || problems+=("agents/$a: no AGENT.md (copy agents/_template/AGENT.md)")
     grep -q "](${a}/AGENT.md)" "$MAIN/agents/README.md" || problems+=("agents/$a: no row in the agents table of agents/README.md")
-    [ -f "$MAIN/data/agents/$a/memory.md" ] || problems+=("agents/$a: no data/agents/$a/memory.md")
+    [ -f "$MAIN/agents/$a/memory.md" ] || [ -f "$MAIN/agents/$a/memory-skeleton/memory.md" ] || problems+=("agents/$a: no agents/$a/memory.md")
     [ -d "$MAIN/agents/$a/routines" ] || problems+=("agents/$a: no routines/ folder")
   done
   # owner onboarding: the guided first run (skills/onboarding/SKILL.md) still owed, or integrations never asked

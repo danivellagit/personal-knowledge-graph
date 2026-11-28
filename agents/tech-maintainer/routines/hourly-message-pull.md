@@ -23,6 +23,6 @@ owner in one line, without the value.
 **When it stays silent.** Silent unless something breaks (a git conflict, the bridge down or stale, lint errors) or the bridge was restarted automatically. A logout or a QR request waits for the owner.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
-(agents/README.md, rule 7); anything it learns goes to `data/agents/tech-maintainer/memory.md` or the right graph node.
+(agents/README.md, rule 7); anything it learns goes to `agents/tech-maintainer/memory.md` or the right graph node.
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

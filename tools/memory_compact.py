@@ -3,12 +3,12 @@
 
     python3 tools/memory_compact.py <agent> [--before YYYY-MM-DD] [--keep REGEX]...
                                     [--extract "HEADING REGEX=FILE.md"]... [--dry-run]
-    python3 tools/memory_compact.py --sizes              # every data/agents/*/memory.md, KB
+    python3 tools/memory_compact.py --sizes              # every agents/*/memory.md, KB
 
 The rule for every agent is in agents/README.md, rule 10, "Memory: a short memory.md + a monthly
 archive".
 
-What moves (every move is verbatim, appended to data/agents/<agent>/memory-archive/YYYY-MM.md):
+What moves (every move is verbatim, appended to agents/<agent>/memory/archive/YYYY-MM.md):
   - a `## ` section whose heading carries a date (YYYY-MM-DD) older than --before;
   - inside `## Log` / `## Sessions` (any heading starting with those words): every entry (a line
     starting with `- ` or `### `, plus its continuation lines) whose first line carries a date
@@ -32,10 +32,10 @@ import sys
 
 DATE_RE = re.compile(r"\b(20\d\d-[01]\d-[0-3]\d)\b")
 KEEP_MARK = "<!-- keep -->"
-INDEX_HEADING = "## Archive (memory-archive/, generated)"
+INDEX_HEADING = "## Archive (memory/archive/, generated)"
 INDEX_END = "<!-- end of the generated archive index: write new memory ABOVE this section (log entries under ## Log) -->"
 LOG_RE = re.compile(r"^## (Log|Sessions)\b", re.I)
-ROOT = "data/agents"
+ROOT = "agents"
 
 
 def first_date(text):
@@ -89,7 +89,7 @@ def strip_trailing_blank(lines):
 def build_index(agent, adir):
     out = [INDEX_HEADING, "",
            "Older memory, moved verbatim by `tools/memory_compact.py` (nothing deleted). Search it "
-           "before saying something is unknown: `grep -rn \"word\" data/agents/%s/memory-archive/`." % agent,
+           "before saying something is unknown: `grep -rn \"word\" agents/%s/memory/archive/`." % agent,
            ""]
     if not os.path.isdir(adir):
         return out + ["", INDEX_END]
@@ -108,7 +108,7 @@ def build_index(agent, adir):
             if h not in seen:
                 seen.add(h)
                 uniq.append(h)
-        line = "- [`memory-archive/%s`](memory-archive/%s)" % (f, f)
+        line = "- [`memory/archive/%s`](memory/archive/%s)" % (f, f)
         if n_log:
             line += ": %d log entries" % n_ent
         out.append(line + ("" if not uniq else (":" if not n_log else ";") + " sections:"))
@@ -123,7 +123,7 @@ def compact(agent, before, keep_res, extracts, dry):
         sys.exit("no %s" % path)
     original = open(path, encoding="utf8").read()
     fm, pre, secs = split_doc(original)
-    adir = os.path.join(adir_root, "memory-archive")
+    adir = os.path.join(adir_root, "memory", "archive")
     today = datetime.date.today().isoformat()
 
     keep, plan = [], []
@@ -142,7 +142,7 @@ def compact(agent, before, keep_res, extracts, dry):
                 stray.extend(body[body.index(INDEX_END) + 1:])
             else:                                # marker deleted: keep whatever is not clearly index
                 stray.extend(x for x in body if not (x.startswith("Older memory, moved verbatim")
-                                                     or x.startswith("- [`memory-archive/")))
+                                                     or x.startswith("- [`memory/archive/")))
             continue
         clean = head.replace(KEEP_MARK, "")
         ex = next((f for rx, f in extracts if re.search(rx, clean)), None)
@@ -232,7 +232,7 @@ def compact(agent, before, keep_res, extracts, dry):
         if h == INDEX_HEADING:
             old_index = [h] + (b[:b.index(INDEX_END) + 1] if INDEX_END in b else
                                [x for x in b if x.startswith("Older memory, moved verbatim")
-                                or x.startswith("- [`memory-archive/")])
+                                or x.startswith("- [`memory/archive/")])
     for l in old_index:
         if l.strip():
             old_c[l] -= 1
@@ -268,7 +268,7 @@ def compact(agent, before, keep_res, extracts, dry):
         if not os.path.exists(p):
             head = ["# %s memory archive, %s" % (agent, month), "",
                     "Related: [[_me]]", "",
-                    "Moved verbatim out of `data/agents/%s/memory.md` by `tools/memory_compact.py`. "
+                    "Moved verbatim out of `agents/%s/memory.md` by `tools/memory_compact.py`. "
                     "Never edited, never deleted; each run is appended at the end." % agent]
             open(p, "w", encoding="utf8").write("\n".join(head) + "\n")
         with open(p, "a", encoding="utf8") as fh:
@@ -298,7 +298,7 @@ def sizes():
     for a in sorted(os.listdir(ROOT)):
         p = os.path.join(ROOT, a, "memory.md")
         if os.path.isfile(p):
-            ad = os.path.join(ROOT, a, "memory-archive")
+            ad = os.path.join(ROOT, a, "memory", "archive")
             arch = sum(os.path.getsize(os.path.join(ad, f)) for f in os.listdir(ad)) if os.path.isdir(ad) else 0
             s = os.path.getsize(p)
             print("%-20s memory.md %6.1f KB   archive %6.1f KB%s"

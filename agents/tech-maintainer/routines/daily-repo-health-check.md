@@ -22,6 +22,6 @@ last run (each one means the machine rebooted). Re-linking is never done without
 **When it stays silent.** Silent when all green; an automatic bridge restart is always reported.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
-(agents/README.md, rule 7); anything it learns goes to `data/agents/tech-maintainer/memory.md` or the right graph node.
+(agents/README.md, rule 7); anything it learns goes to `agents/tech-maintainer/memory.md` or the right graph node.
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

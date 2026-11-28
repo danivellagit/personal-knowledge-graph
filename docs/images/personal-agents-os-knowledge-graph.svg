@@ -153,7 +153,7 @@
 <text style="white-space:pre" x="72" y="1086" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#6B5BE6" letter-spacing="1.8">AROUND THE GRAPH</text>
 <rect x="72" y="1102" width="491" height="30" rx="15" fill="#EEEBFD" stroke="#D6D0FA" stroke-width="1.2"/>
 <text style="white-space:pre" x="86" y="1122" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#3B2FA8">agent memory</text>
-<text style="white-space:pre" x="177.7" y="1122" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#3E474E">  data/agents/&lt;role&gt;/  ·  links  person: "[[_me]]"</text>
+<text style="white-space:pre" x="177.7" y="1122" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#3E474E">  agents/&lt;role&gt;/  ·  links  person: "[[_me]]"</text>
 <rect x="571.203125" y="1102" width="325" height="30" rx="15" fill="#EEEBFD" stroke="#D6D0FA" stroke-width="1.2"/>
 <text style="white-space:pre" x="585.2" y="1122" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#3B2FA8">Life App areas</text>
 <text style="white-space:pre" x="675.8" y="1122" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#3E474E">  data/happiness/&lt;area&gt;.json</text>

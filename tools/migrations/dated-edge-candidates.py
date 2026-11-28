@@ -17,7 +17,7 @@ from graph import load_nodes  # noqa: E402
 
 PAT = re.compile(r"\bex-[A-Z][\w&.\- ]{0,30}|\bformer(?:ly)?\b[^.;,)\n]{0,40}|\bpreviously\b[^.;,)\n]{0,40}")
 OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else \
-    "data/agents/tech-maintainer/reports/dated-edge-candidates.md"
+    "agents/tech-maintainer/log/reports/dated-edge-candidates.md"
 
 
 def norm(s):

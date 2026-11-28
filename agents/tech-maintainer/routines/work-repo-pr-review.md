@@ -22,7 +22,7 @@ nothing personal ever goes into the work repo.
 
 **When it stays silent.** Never: every new PR gets one short verdict.
 
-**Repo.** It writes one dated line in `data/agents/tech-maintainer/memory.md`, pulled first and pushed at the end
+**Repo.** It writes one dated line in `agents/tech-maintainer/memory.md`, pulled first and pushed at the end
 (agents/README.md, rule 7).
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

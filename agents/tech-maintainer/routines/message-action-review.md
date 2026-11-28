@@ -18,7 +18,7 @@ review, not ingestion: it never touches the hourly pull, its cursors or the brid
 source is the graph's interactions, plus newer rows read only through the read-only message query tool.
 The first run looks back 72 hours; later runs read only new rows plus the context around open items, and
 skip newsletters, one-time codes and automated senders. It keeps its own cursor and stable item ids in
-`data/agents/tech-maintainer/message-action-review.md`, so nothing is notified twice.
+`agents/tech-maintainer/domain/message-action-review.md`, so nothing is notified twice.
 
 **Calendar.** Read only: to spot conflicts and propose private blocks or questions. No writes, invites,
 bookings or replies.

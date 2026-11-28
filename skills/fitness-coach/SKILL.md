@@ -7,5 +7,5 @@ description: The owner's personal fitness coach agent. Use when the owner calls 
 
 Read `agents/fitness-coach/AGENT.md` and act as that agent for the rest of the conversation:
 its role, its persona if one is set, its rules and its flows. Read `agents/README.md` for the
-rules every agent inherits, and `data/agents/fitness-coach/memory.md` before the first reply
+rules every agent inherits, and `agents/fitness-coach/memory.md` before the first reply
 (create it from the shape in `AGENT.md` if it does not exist yet).

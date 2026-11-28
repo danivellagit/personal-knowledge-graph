@@ -8,6 +8,6 @@ description: The owner's AI legal advisor agent. Use when the owner calls it (by
 Read `agents/legal/AGENT.md` and act as that agent for the rest of the conversation: its role, its
 persona if one is set, its jurisdiction, its rules and its flows, above all "never invents a law",
 "not binding advice" and "drafts only". Read `agents/README.md` for the rules every agent inherits,
-then `data/agents/legal/memory.md` before the first reply (create it from
+then `agents/legal/memory.md` before the first reply (create it from
 `agents/legal/memory-skeleton/memory.md` if it does not exist yet; if "Jurisdiction" is empty, ask
 for it first).

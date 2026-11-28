@@ -95,10 +95,7 @@ agents:
   # personas:
   #   fitness-coach: ""
   #   psychologist: ""
-  #   founder-assistant: ""
   #   linkedin-coach: ""
-  #   web-builder: ""
-  #   brand-designer: ""
   #   accountant: ""
   #   health-advisor: ""
   #   best-friend: ""
@@ -175,7 +172,7 @@ life_app:
   # areas:                              # ids are fixed; name, agents (role or persona names), weight in the total
   #   lavoro:
   #     name: "Work"
-  #     agents: "founder-assistant, linkedin-coach"
+  #     agents: "linkedin-coach"
   #     weight: 1                       # 0 = shown but not counted in Life Health
   #   vita:
   #     enabled: true                   # only relazioni, crescita, vita can be switched off

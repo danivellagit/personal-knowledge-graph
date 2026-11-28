@@ -3,8 +3,22 @@
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/git-sync.sh pull", "timeout": 60 } ] }
     ],
+    "UserPromptSubmit": [
+      { "hooks": [
+        { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/agent-router.py\" 2>/dev/null || true", "timeout": 15 },
+        { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/entity-context.py\" 2>/dev/null || true", "timeout": 15 }
+      ] }
+    ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/git-sync.sh push", "timeout": 120 } ] }
+      { "hooks": [
+        { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/tools/agent-kit/activity-capture.py\" 2>/dev/null || true", "timeout": 30 },
+        { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/git-sync.sh push", "timeout": 120 }
+      ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [
+        { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/tools/agent-kit/activity-capture.py\" 2>/dev/null || true", "timeout": 30 }
+      ] }
     ]
   }
 }

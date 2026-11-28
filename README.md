@@ -71,7 +71,7 @@ The graph mechanics described below exist to serve this rule. They don't replace
 
 **Optional modules**, each switched on in `config.local.yml` and documented in [`anatomy.md`](anatomy.md):
 
-- **Agents**: fourteen ready-made roles with a memory, each with suggested routines ([details below](#agents-memory-and-routines)).
+- **Agents**: eleven ready-made roles with a memory, each with suggested routines ([details below](#agents-memory-and-routines)).
 - **The body layer**: wearable data (sleep, heart, sessions) becomes one node per day and is matched by time to who you saw and where. It also includes a food log, a training log and lab reports (`tools/body.py`, `body-pull.sh`, `food.py`, `calories.py`, `sleep_fields.py`).
 - **The location layer**: your phone's GPS (through the Overland app and a small receiver you host) plus a Google Maps Timeline export, both kept outside the repo. A meeting can get a place without anyone mentioning it (`tools/location.py`, `location-pull.sh`).
 - **[The Life App](#the-life-app)**: your whole life on one encrypted phone screen.
@@ -87,7 +87,7 @@ The architecture is in the diagram at the top. This is the graph itself: every n
 1. **The stream comes in.** You talk to the agent, or it reads the sources you've wired up in `config.local.yml`.
 2. **The `remember-people` skill writes it down.** Each exchange goes into `data/interactions/<person>/YYYY-MM-DD.md`, the person's profile gets sharper, and the entities that connect people (places, events, groups, bonds and so on) become nodes when they come up again.
 3. **The tools keep it consistent.** `lint.py --fix` writes every reverse edge, and `gaps.py` tracks what's still unknown.
-4. **Agents work on top of the shared graph,** each with its own memory under `data/agents/<role>/`.
+4. **Agents work on top of the shared graph,** each with its own folder `agents/<role>/` (spec, memory, routines, activity log).
 5. **Optional: the Life App.** Agents write one JSON file per life area into `data/happiness/`, and `publish.sh` turns that into an encrypted phone app.
 
 ## Repository layout
@@ -130,13 +130,15 @@ personal-knowledge-graph/
   agents/
     README.md                    # onboarding, rules every agent inherits, who remembers what
     _template/                   # skeleton for a new role
-    <role>/AGENT.md              # spec: persona, lane and handoffs, memory, routines, flows
-    <role>/memory-skeleton/      # empty memory files (headings only, no facts)
+    <role>/AGENT.md              # spec + manifest: persona, lane and handoffs, memory, routines, flows
+    <role>/memory-skeleton/      # empty memory files (headings only, no facts), copied in at creation
     <role>/routines/<slug>.md    # suggested routine specs (schedule, intent, when silent)
+    <role>/{memory,log,domain,workspace,playbook,router,lessons,evals,tools}/  # the Agent OS skeleton, README each
+  tools/agent-kit/               # Agent OS code: router + entity hooks, activity log, alias index, agent doctor
   docs/setup/                    # integration guides: bank, wearables, email + calendar, always-on agents
   docs/images/                   # README diagrams (PNG + SVG source, fake example names only)
   tools/life-app/assets/screenshots/ # README screenshots (sample data only)
-  .claude/hooks/git-sync.sh      # optional: pull on session start, commit + push on stop
+  .claude/hooks/                 # git-sync.sh (pull on session start, commit + push on stop), agent-router.py, entity-context.py
   .githooks/pre-commit           # optional guard (git config core.hooksPath .githooks)
   data/                          # PRIVATE, gitignored by default: your graph + your stream
     _me.md                              # the owner node (the point of view)
@@ -147,7 +149,7 @@ personal-knowledge-graph/
     interactions/<slug>/YYYY-MM.md      # older months, rolled up
     _gaps/                              # the gap register
     _followups/                         # the work digest (no personal content, ever)
-    body/  food/  training/  agents/    # only if you enable those modules
+    body/  food/  training/             # only if you enable those modules
     happiness/                          # the Life App's data: one JSON per area
 ```
 
@@ -195,30 +197,32 @@ personal-knowledge-graph/
 
 An agent here is **a role with a memory**. It talks to you, reads the parts of the graph its job needs, and writes back what it learns, so each conversation starts where the last one ended. The graph is the shared memory, and an agent is one way of using it. The full rules are in [`agents/README.md`](agents/README.md).
 
-**Fourteen roles ship ready to use, without names:**
+**Eleven roles ship ready to use, without names:**
 
 | | | | |
 | --- | --- | --- | --- |
-| `fitness-coach` | `psychologist` | `founder-assistant` | `linkedin-coach` |
-| `best-friend` | `brand-designer` | `accountant` | `health-advisor` |
-| `web-builder` | `tech-maintainer` | `english-teacher` | `recruiter` |
-| `legal` | `agent-manager` | | |
+| `fitness-coach` | `psychologist` | `linkedin-coach` | `best-friend` |
+| `accountant` | `health-advisor` | `tech-maintainer` | `english-teacher` |
+| `recruiter` | `legal` | `agent-manager` | |
+
+Work-day, website and brand agents are deliberately not part of this module: they belong in a work repo of their own (`python3 tools/agents/create_agent.py --new <role>` scaffolds any other role you want).
 
 Each role comes with:
 
-- **`agents/<role>/AGENT.md`**: frontmatter (`name`, `persona`, `description`, `channel`, `reads`, `writes`, `requires`), then the persona, its lane and handoffs (what isn't its job and who owns that), the rules it never breaks, what it remembers and where, and its flows.
-- **A memory skeleton** (`memory-skeleton/`): empty files with headings only. `create_agent.py` copies them into `data/agents/<role>/` and never overwrites an existing memory.
-- **Suggested routines** (`routines/<slug>.md`, 48 in total), such as a daily graph lint, a weekly life recap, a meal reminder, a monthly grants scan or a birthdays-of-the-day ping. Each spec has a cron `schedule`, a `status` (`suggested` / `enabled` / `paused`), the intent, when it stays silent and the saved prompt.
+- **`agents/<role>/AGENT.md`**: frontmatter (the Agent OS manifest: `name`, `persona`, `names`, `level`, `manager`, `users`, `when`, `runtimes`, `reads`, `writes`, `context`, `requires`), then the persona, its lane and handoffs (what isn't its job and who owns that), the rules it never breaks, what it remembers and where, and its flows.
+- **The Agent OS skeleton** (`agents/README.md`, "The shape of an agent"): `memory.md`, `memory/`, `routines/`, `log/activities/`, `workspace/`, `rules.md`, `lessons/`, `evals/`, `domain/`, `playbook/`, `router/` and `tools/`, each with a README. Memory, logs and state stay on your machine: `.gitignore` keeps `agents/<role>/memory.md` and the content of those folders out of git by default.
+- **A memory skeleton** (`memory-skeleton/`): empty files with headings only. `create_agent.py` copies them into `agents/<role>/` (memory at `memory.md`, state under `domain/` or `log/`) and never overwrites an existing memory.
+- **Suggested routines** (`routines/<slug>.md`, 47 in total), such as a daily graph lint, a weekly life recap, a meal reminder, a monthly grants scan or a birthdays-of-the-day ping. Each spec has a cron `schedule`, a `status` (`suggested` / `enabled` / `paused`), the intent, when it stays silent and the saved prompt.
 - **A thin launcher** in `skills/<role>/SKILL.md`, so "/fitness-coach" or "talk to the fitness coach" starts it.
 
 <p align="center">
-  <img src="docs/images/personal-agents-os-agents.png" alt="Agent lifecycle and memory: the spec in agents/<role>/, the private memory in data/agents/<role>/memory.md, runner memory and routines mirrored into the repo in the same turn, create, onboard, work, remember, commit and push, audited daily by the tech-maintainer">
+  <img src="docs/images/personal-agents-os-agents.png" alt="Agent lifecycle and memory: the spec in agents/<role>/, the private memory in agents/<role>/memory.md, runner memory and routines mirrored into the repo in the same turn, create, onboard, work, remember, commit and push, audited daily by the tech-maintainer">
 </p>
 
 **How memory works:**
 
 - **The persona is generated, not shipped.** `create_agent.py` fills `{{AGENT_NAME}}` with an invented name (or one you pick with `--name`) and prints the text to give your runner (a bot's system prompt, a project's instructions).
-- **Memory lives in the repo, not only in the runner.** Whatever an agent saves in its runner's own memory also goes into `data/agents/<role>/memory.md` in the same turn, and shared facts go into the graph. Runners change, but the repo stays. The `tech-maintainer` sweeps daily for anything that was missed.
+- **Memory lives in the repo, not only in the runner.** Whatever an agent saves in its runner's own memory also goes into `agents/<role>/memory.md` in the same turn, and shared facts go into the graph. Runners change, but the repo stays. The `tech-maintainer` sweeps daily for anything that was missed.
 - **Routines are mirrored in the repo too.** Create, change, pause or delete a routine on a runner (Grok, cron, a scheduled task) and its `routines/<slug>.md` changes in the same turn. The `tech-maintainer` checks the two stay aligned.
 - **One agent, one job.** When a conversation drifts into another agent's job, the agent hands over in one line and never shares the other agent's memory.
 - **Evidence, not opinion.** An agent's own reads of you ("seems tired") stay in its log marked `(read)` and never go into a profile.
@@ -233,7 +237,7 @@ Each role comes with:
 | Home: the Life Health ring and the weekly picture | `weekly-summary.json`, `life-health-history.json` | whoever writes the Monday recap |
 | Body: calories, steps, sleep, training, trends | `corpo.json` (+ `corpo-history.json`) | fitness-coach |
 | Health: labs, check-ups, pills, mind | `medico.json`, `mente.json` | health-advisor, psychologist |
-| Work | `lavoro.json` | founder-assistant, linkedin-coach |
+| Work | `lavoro.json` | linkedin-coach (or your own work agent) |
 | Finances | `finanze.json` | accountant |
 | More: Relationships, Growth, Life | `relazioni.json`, `crescita.json`, `vita.json` | best-friend |
 

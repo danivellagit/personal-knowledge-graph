@@ -4,7 +4,7 @@
 your **agent runner's connectors** (MCP servers), so the login stays with the runner and never in the repo.
 
 What they add: the work side of a brief (when you last met someone, what you left open), the cadence of your
-relationships, and the founder assistant's view of your day. **Read-only by default**: the graph only reads mail
+relationships, and a work assistant's view of your day. **Read-only by default**: the graph only reads mail
 and calendar. An agent sends a mail or accepts an invite only when you ask for that specific action.
 
 ## Claude Code

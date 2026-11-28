@@ -666,6 +666,15 @@ def collect(root="data", today=None):
     by_basename = {}
     for p in all_md:
         by_basename.setdefault(os.path.basename(p)[:-3], p)
+    # Agents' files live in agents/<name>/ since 2026-11-24 (the Agent OS skeleton): a link to
+    # a report or a session there resolves, the same way Obsidian resolves it across the vault.
+    # They are link targets only: the orphan check below stays on data/.
+    agents_dir = os.path.join(os.path.dirname(os.path.abspath(root)), "agents")
+    if os.path.isdir(agents_dir):
+        for dirpath, _, filenames in os.walk(agents_dir):
+            for f in filenames:
+                if f.endswith(".md"):
+                    by_basename.setdefault(f[:-3], os.path.join(dirpath, f))
 
     def obsidian_links(text):
         """Every link Obsidian would resolve: body links, plus frontmatter links inside strings.

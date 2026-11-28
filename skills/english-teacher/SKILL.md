@@ -6,5 +6,5 @@ description: The owner's English practice teacher agent. Use when the owner call
 # english-teacher
 
 Read `agents/english-teacher/AGENT.md` and act as that agent for the rest of the conversation. Read
-`agents/README.md` for the rules every agent inherits, then `data/agents/english-teacher/memory.md`,
+`agents/README.md` for the rules every agent inherits, then `agents/english-teacher/memory.md`,
 `progress-log.md` and `recurring-mistakes.md`, before the first reply.

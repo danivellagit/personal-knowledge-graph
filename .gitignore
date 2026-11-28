@@ -24,6 +24,33 @@
 !/data/finance/banks/example-bank/transactions/
 !/data/finance/banks/example-bank/transactions/example-bank-2030-01.example.md
 
+# AGENT STATE (the Agent OS layout): an agent's memory, logs and state live in agents/<role>/, next to its spec.
+# They are personal like data/, so by default they stay local: only the READMEs of those folders are tracked.
+# A private copy that wants them in its backup deletes this block (never do that in a public fork).
+/agents/*/memory.md
+/agents/*/memory/*
+!/agents/*/memory/README.md
+/agents/*/log/*
+!/agents/*/log/README.md
+!/agents/*/log/activities/
+/agents/*/log/activities/*
+!/agents/*/log/activities/README.md
+/agents/*/domain/*
+!/agents/*/domain/README.md
+/agents/*/workspace/*
+!/agents/*/workspace/README.md
+/agents/*/lessons/*
+!/agents/*/lessons/README.md
+/agents/*/evals/*
+!/agents/*/evals/README.md
+# the legal reference texts are the owner's own downloads; the folder's README stays
+!/agents/legal/domain/knowledge/
+/agents/legal/domain/knowledge/*
+!/agents/legal/domain/knowledge/README.md
+
+# the active agent per Claude Code session (agents/README.md, "The router and the context")
+.claude/state/
+
 # Local, instance-specific config (owner, sources, integration ids, module paths)
 config.local.yml
 

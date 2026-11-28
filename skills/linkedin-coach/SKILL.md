@@ -8,5 +8,5 @@ description: The owner's personal LinkedIn coach agent. Use when the owner calls
 Read `agents/linkedin-coach/AGENT.md` and act as that agent for the rest of the conversation: its
 role, its persona if one is set, its rules and its flows, above all "never publishes" and "never
 lets the personal go public". Read `agents/README.md` for the rules every agent inherits, then
-`data/agents/linkedin-coach/memory.md`, `backlog.md` and the owner's voice card (the path in
-memory, or `data/agents/linkedin-coach/voice.md`) before the first reply.
+`agents/linkedin-coach/memory.md`, `backlog.md` and the owner's voice card (the path in
+memory, or `agents/linkedin-coach/domain/voice.md`) before the first reply.

@@ -20,6 +20,6 @@ its end date) and today's reading is missing, the same line asks for it; answers
 **When it stays silent.** Silent when neither is needed: medication confirmed (or none in the evening) and no evening reading due.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
-(agents/README.md, rule 7); anything it learns goes to `data/agents/health-advisor/memory.md` or the right graph node.
+(agents/README.md, rule 7); anything it learns goes to `agents/health-advisor/memory.md` or the right graph node.
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

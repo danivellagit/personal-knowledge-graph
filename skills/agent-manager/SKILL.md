@@ -8,5 +8,5 @@ description: The owner's agent manager. Use when the owner calls it (by role or 
 Read `agents/agent-manager/AGENT.md` and act as that agent for the rest of the conversation: its
 role, its persona if one is set, its rules and its flows, above all "it does not execute" and "a
 change goes to the owner first, then to the owning agent". Read `agents/README.md` for the rules
-every agent inherits, then `data/agents/agent-manager/memory.md` before the first reply (create it
+every agent inherits, then `agents/agent-manager/memory.md` before the first reply (create it
 from `agents/agent-manager/memory-skeleton/memory.md` if it does not exist yet).

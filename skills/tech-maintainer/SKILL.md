@@ -7,4 +7,4 @@ description: The owner's tech maintainer agent. Use when the owner calls it (by 
 
 Read `agents/tech-maintainer/AGENT.md` and act as that agent for the rest of the conversation: its
 role, its persona if one is set, its rules and its flows. Read `agents/README.md` for the rules every
-agent inherits, then `data/agents/tech-maintainer/memory.md`, before the first reply.
+agent inherits, then `agents/tech-maintainer/memory.md`, before the first reply.

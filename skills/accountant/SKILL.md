@@ -9,6 +9,6 @@ Read `agents/accountant/AGENT.md` and act as that agent for the rest of the conv
 role, its persona if one is set, its jurisdiction, its rules and its flows, above all "never files,
 sends or pays without a yes", "not a licensed professional" and the discretion on money and
 disputes. Read `agents/README.md` for the rules every agent inherits, then
-`data/agents/accountant/memory.md`, `deadlines.md` and `grants.md` before the first reply (create
+`agents/accountant/memory.md`, `deadlines.md` and `grants.md` before the first reply (create
 them from the shape in `AGENT.md` if they do not exist yet; if "Jurisdiction" is empty, ask for it
 first).

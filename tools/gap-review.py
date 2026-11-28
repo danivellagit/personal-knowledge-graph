@@ -7,7 +7,7 @@ front of them in a form they can answer.
     python3 tools/gap-review.py show [DATE]                              # pending questions
     python3 tools/gap-review.py apply DATE ID=yes|no ... [--dry-run]     # apply the answers
 
-Batch: data/agents/tech-maintainer/gap-review/<date>.md (for the owner, Obsidian) and <date>.json
+Batch: agents/tech-maintainer/log/gap-review/<date>.md (for the owner, Obsidian) and <date>.json
 (machine state: questions, answers, what was applied). Order, by value:
   1. possible duplicates (open `possible-duplicate` gaps): names + aliases + company + city side by
      side; yes = `tools/merge.py <loser> <survivor>`, no = gap dropped, never asked again
@@ -47,7 +47,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gaps  # noqa: E402
 from graph import load_nodes, load_interactions  # noqa: E402
 
-OUTDIR = os.path.join("data", "agents", "tech-maintainer", "gap-review")
+OUTDIR = os.path.join("agents", "tech-maintainer", "log", "gap-review")
 YES = {"yes", "y"}
 NO = {"no", "n"}
 UNKNOWN = {"unknown", "?"}   # the owner does not know: accepted, never asked again
@@ -213,7 +213,7 @@ def build_candidates():
     for r in sorted((r for r in openg if r["kind"] in ASKABLE), key=score):
         k, s = r["kind"], r.get("subject") or ""
         tried = len(r.get("attempts", []))
-        tag = " (cercato %d volte senza risultato)" % tried if tried else ""
+        tag = " (searched %d times, no result)" % tried if tried else ""
         if k == "copresence-no-path":
             a, b = r["id"].split(":", 1)[1].split("|")
             if a not in nodes or b not in nodes:

@@ -30,6 +30,6 @@ install for the next session, or just say "check template updates" now and then
 (`docs/setup/always-on-agents.md`). Never installs anything without the owner's yes in the same conversation.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
-(agents/README.md, rule 7); anything it learns goes to `data/agents/tech-maintainer/memory.md` or the right graph node.
+(agents/README.md, rule 7); anything it learns goes to `agents/tech-maintainer/memory.md` or the right graph node.
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

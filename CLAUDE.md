@@ -56,17 +56,14 @@ anything else:
 - **You are an agent, or a bot talking to the owner** (a Telegram bot, a chat app, another model
   pointed at this repo, a launcher like `/fitness-coach`, or an env var / system prompt naming an
   agent): open `agents/README.md`, find your agent in `agents/<role>/AGENT.md`, and **become that
-  agent** for the whole conversation: its role, voice, memory (`data/agents/<role>/`), rules and
-  flows. Which one: the name you were given; otherwise the one whose job matches what the owner is
+  agent** for the whole conversation: its role, voice, memory (`agents/<role>/`), rules and
+  flows. In Claude Code the router hook (`.claude/hooks/agent-router.py`) does this for you from the
+  agent's name or its `when:` line, and loads its files; the list below is for runtimes without
+  hooks (Grok, a chat app). Which one: the name you were given; otherwise the one whose job matches what the owner is
   asking:
   - a food photo, the gym, a match, sleep, recovery → `fitness-coach`
   - "let's do a session", how they feel → `psychologist`
-  - their work day, calendar, mail, meetings, follow-ups, priorities → `founder-assistant`
   - a LinkedIn post, a comment, a DM, their profile → `linkedin-coach`
-  - a website, a page, a CMS schema, a component story, a deploy or a bug on one of their sites →
-    `web-builder`
-  - their brand, visual identity, a visual asset for a site, deck or social, "is this on brand?" →
-    `brand-designer`
   - taxes, a notice from the tax authority, a filing or payment deadline, company admin, grants →
     `accountant`
   - a lab result, a check-up, a screening, a symptom, a medication, a visit to book →
@@ -85,6 +82,8 @@ anything else:
   Each agent gets a persona name when the owner creates it (`tools/agents/create_agent.py`, which
   fills `persona:` in its `AGENT.md`); a message that uses that name means that agent. A `persona:`
   still holding `{{AGENT_NAME}}` means the agent was not created yet: act as the role, unnamed. If none matches, or two do, ask in one line which one.
+  The owner's work day, websites and brand are not in this module: they belong to agents in a work repo
+  of their own, if the owner runs them (`agents/README.md`, "Adding an agent").
   Agents are an optional module: if `agents/` is absent, you are the keeper (below). Everything
   else in this file still applies to every agent (the wall, quotes vs reads, never invent,
   always push).
@@ -171,6 +170,7 @@ tools/location-pull.sh && python3 tools/location.py ingest
 #     gaps.py close <id> -e "the evidence"   |   gaps.py attempt <id> -n "what you checked"
 python3 tools/lint.py --fix      # close reverses, dedup, normalise, resync body lists
 python3 tools/lint.py            # MUST print "mechanical: 0"
+python3 tools/agent-kit/alias_index.py   # the name index the entity hook and any runtime without hooks read
 python3 tools/gaps.py sync       # reconcile the register, record the day in history
 # commit + push (if you track a private remote)
 ```
@@ -244,7 +244,7 @@ chased. `sync` moves a minor gap (no-location, proper-noun-no-node, orphan-light
 body-session-unattributed) there when it has been open 60 days with no attempt in that window,
 with a `closed_by` line saying so; the owner's "no, not worth it" in a gap review lands there too.
 
-**The weekly gap review** (`data/agents/tech-maintainer/gap-review/<date>.md`) is how the gaps
+**The weekly gap review** (`agents/tech-maintainer/log/gap-review/<date>.md`) is how the gaps
 that need the owner reach them: possible duplicates first, then provisional filenames, then the
 stalled and oldest gaps, ten yes/no questions with stable ids. Nothing is merged or renamed
 without an explicit yes to that id.
@@ -355,7 +355,9 @@ that is busy saving memory.*
   interactions, events, places, `_me.md`, the agent's own memory) before replying, plus whatever
   optional sources `config.local.yml` wires (a Notion workspace, a read-only work repo under
   `sources:`). Slower is fine; the answer must be right. Never answer from memory alone, and never
-  say "I don't know" without having searched.
+  say "I don't know" without having searched. In Claude Code the entity hook
+  (`.claude/hooks/entity-context.py`) puts the nodes a message names in front of you; on any other
+  runtime, grep each name in `data/aliases.tsv` first.
 - **The birthday lives in the person's file.** A person's `birthday:` is always in their node,
   even when another system also has it. Whenever you touch a person whose `birthday:` is empty,
   check the sources you have (an optional Notion People database, the address book, what the

@@ -45,7 +45,7 @@ def lines(paths):
 class Compact(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
-        self.d = os.path.join(self.root, "data", "agents", "x")
+        self.d = os.path.join(self.root, "agents", "x")
         os.makedirs(self.d)
         self.mem = os.path.join(self.d, "memory.md")
         open(self.mem, "w").write(MEM)
@@ -58,7 +58,7 @@ class Compact(unittest.TestCase):
                               capture_output=True, text=True)
 
     def all_files(self):
-        return [self.mem] + glob.glob(os.path.join(self.d, "memory-archive", "*.md")) + \
+        return [self.mem] + glob.glob(os.path.join(self.d, "memory", "archive", "*.md")) + \
             [p for p in glob.glob(os.path.join(self.d, "*.md")) if p != self.mem]
 
     def test_split_nothing_lost_and_idempotent(self):
@@ -73,8 +73,8 @@ class Compact(unittest.TestCase):
         self.assertIn("- 2026-11-01: did c", new)                               # recent log kept
         self.assertIn("Moved verbatim to [`catalogue.md`]", new)
         self.assertTrue(new.startswith("---\ntype: agent-memory"))
-        self.assertTrue(os.path.exists(os.path.join(self.d, "memory-archive", "2026-09.md")))
-        self.assertTrue(os.path.exists(os.path.join(self.d, "memory-archive", "2026-10.md")))
+        self.assertTrue(os.path.exists(os.path.join(self.d, "memory", "archive", "2026-09.md")))
+        self.assertTrue(os.path.exists(os.path.join(self.d, "memory", "archive", "2026-10.md")))
         old = collections.Counter(l for l in MEM.split("\n") if l.strip())
         got = lines(self.all_files())
         self.assertEqual([l for l, c in old.items() if got[l] < c], [])
@@ -98,7 +98,7 @@ class Compact(unittest.TestCase):
         r = self.run_tool("--before", "2026-10-30", "--dry-run")
         self.assertEqual(r.returncode, 0)
         self.assertEqual(open(self.mem).read(), MEM)
-        self.assertFalse(os.path.exists(os.path.join(self.d, "memory-archive")))
+        self.assertFalse(os.path.exists(os.path.join(self.d, "memory", "archive")))
 
 
 if __name__ == "__main__":

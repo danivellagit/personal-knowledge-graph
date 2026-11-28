@@ -14,8 +14,9 @@ Every role in agents/<role>/ ships as a generic spec with placeholders ({{AGENT_
 
 What it does, for one role:
   1. agents/<role>/AGENT.md: replaces the placeholders with the persona (name, first name, age, city)
-  2. data/agents/<role>/: copies agents/<role>/memory-skeleton/* there, placeholders filled, ONLY files that do
-     not exist yet (an existing memory is never overwritten)
+  2. agents/<role>/: copies agents/<role>/memory-skeleton/ there (memory.md, and any state file at the path it will
+     live at: domain/..., log/...), placeholders filled, ONLY files that do not exist yet (an existing memory is
+     never overwritten). Agent memory lives in agents/<role>/ (the Agent OS layout), not in data/
   3. config.local.yml: nothing is written; it prints the `agents.personas.<role>` line to add if you keep one
   4. prints the text for the runner (a Grok agent's description, a bot's system prompt): who the agent is and
      the line that sends it to agents/README.md ("New agent onboarding") on every conversation
@@ -36,7 +37,6 @@ except Exception:              # pragma: no cover
     _config = None
 
 AGENTS = os.path.join(REPO, "agents")
-DATA = os.path.join(REPO, "data", "agents")
 SKILLS = os.path.join(REPO, "skills")
 TEMPLATE_ROLE = "_template"
 PLACEHOLDER = re.compile(r"\{\{(AGENT_NAME|AGENT_FIRST_NAME|AGENT_AGE|AGENT_CITY|CREATED|ROLE|ROLE_TITLE)\}\}")
@@ -50,9 +50,10 @@ LAST = ("Hale Marlow Lindqvist Quill Brandt Okafor Varga Castell Ashby Morrow Sa
 AGE_RANGE = {"psychologist": (42, 58), "accountant": (45, 60), "health-advisor": (38, 55), "legal": (42, 58), "best-friend": None}
 DEFAULT_AGE = (30, 52)
 ONBOARDING = ("At the start of every conversation: pull this repo, read agents/README.md (\"New agent onboarding\") "
-              "and agents/{role}/AGENT.md, then data/agents/{role}/memory.md. Save every memory in "
-              "data/agents/{role}/memory.md (never only in your own memory), mirror every routine in "
-              "agents/{role}/routines/, commit and push at the end of every turn.")
+              "and agents/{role}/AGENT.md, then agents/{role}/memory.md. Save every memory in "
+              "agents/{role}/memory.md (never only in your own memory), mirror every routine in "
+              "agents/{role}/routines/, write the session's activity in agents/{role}/log/activities/, "
+              "commit and push at the end of every turn.")
 
 
 def cfg(key):
@@ -134,7 +135,7 @@ def new_role(role, title, dry):
     launcher = ("---\nname: %s\ndescription: The owner's %s agent. Use when the owner calls it by role or by its persona name, "
                 "or asks about its job (see agents/%s/AGENT.md).\n---\n\n# %s\n\nRead `agents/%s/AGENT.md` and act as that agent "
                 "for the rest of the conversation. Read `agents/README.md` for the rules every agent inherits, then "
-                "`data/agents/%s/memory.md`, before the first reply.\n") % (role, title, role, role, role, role)
+                "`agents/%s/memory.md`, before the first reply.\n") % (role, title, role, role, role, role)
     sk = os.path.join(SKILLS, role, "SKILL.md")
     if not os.path.exists(sk): write(sk, launcher, dry, log)
     for a, p in log: print("   %-6s %s" % (a, p))
@@ -160,18 +161,23 @@ def create(role, a, rng):
               "CREATED": datetime.date.today().isoformat(), "ROLE": role, "ROLE_TITLE": title_of(role, text)}
     if rename:
         print("== %s: renaming %s -> %s" % (role, current, name))
-        new = text.replace(current, name)
+        new = text.replace(current, name).replace('names: ["%s"]' % current.split()[0], 'names: ["%s"]' % name.split()[0])
     elif not current:
         print("== %s: persona %s, %s, %s" % (role, name, values["AGENT_AGE"], values["AGENT_CITY"]))
         new = fill(text, values)
     else:
         new = text
     if new != text: write(p, new, a.dry_run, log)
-    # its memory: the skeleton files that do not exist yet (data/ is local, so a fresh clone gets them again)
+    # its memory: the skeleton files that do not exist yet. They land at the path they will live at
+    # (memory.md, domain/<file>, log/<file>, ...); agents/<role>/memory.md and the state folders are ignored by git
+    # by default (.gitignore), so a fresh clone gets them again from the skeleton.
     sk = os.path.join(AGENTS, role, "memory-skeleton")
-    files = sorted(os.listdir(sk)) if os.path.isdir(sk) else []
-    for f in files:
-        dst = os.path.join(DATA, role, f)
+    files = []
+    for root, _, fs in os.walk(sk):
+        for f in fs:
+            files.append(os.path.relpath(os.path.join(root, f), sk))
+    for f in sorted(files):
+        dst = os.path.join(AGENTS, role, f)
         if os.path.exists(dst):
             if rename:   # only the header (frontmatter, title) is renamed: the log keeps its history
                 t = open(dst, encoding="utf-8").read()
@@ -179,12 +185,12 @@ def create(role, a, rng):
                 if current in head: write(dst, head.replace(current, name) + sep + rest, a.dry_run, log)
             continue
         write(dst, fill(open(os.path.join(sk, f), encoding="utf-8").read(), values), a.dry_run, log)
-    if not files and not os.path.exists(os.path.join(DATA, role, "memory.md")):
-        write(os.path.join(DATA, role, "memory.md"), "---\ntype: agent-memory\nagent: %s\nperson: \"[[_me]]\"\n---\n"
-              "# %s: memory\n\n## Agreements\n\n## Open\n\n## Log\n" % (role, name), a.dry_run, log)
+    if not files and not os.path.exists(os.path.join(AGENTS, role, "memory.md")):
+        write(os.path.join(AGENTS, role, "memory.md"), "---\ntype: agent-memory\nagent: %s\nperson: \"[[_me]]\"\n---\n"
+              "# %s: memory\n\nRelated: [[_me]]\n\n## Agreements\n\n## Open\n\n## Log\n" % (role, name), a.dry_run, log)
     for act, path in log: print("   %-6s %s%s" % (act, path, " (dry run)" if a.dry_run else ""))
     text = open(p, encoding="utf-8").read() if not a.dry_run else text
-    desc = fm_value(text, "description").replace("{{AGENT_NAME}}", name)
+    desc = (fm_value(text, "when") or fm_value(text, "description")).replace("{{AGENT_NAME}}", name)
     title = title_of(role, text)
     print("\n   config.local.yml (optional, keeps the name if AGENT.md is ever reset):")
     print("     agents:\n       personas:\n         %s: \"%s\"" % (role, name))

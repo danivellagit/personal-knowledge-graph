@@ -20,7 +20,7 @@ sees what moved. It never merges, closes, approves, comments or pushes, and noth
 
 **When it stays silent.** Silent when there are no open PRs or nothing changed since the last report.
 
-**Repo.** It saves the dated report (no code, no secrets) in `data/agents/tech-maintainer/reports/`, pulled first
+**Repo.** It saves the dated report (no code, no secrets) in `agents/tech-maintainer/log/reports/`, pulled first
 and pushed at the end (agents/README.md, rule 7).
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

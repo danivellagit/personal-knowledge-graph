@@ -25,6 +25,6 @@ session done, without asking. Short light-zone commutes or walks are never worko
 **When it stays silent.** Silent; a failed publish is retried once, and only a second failure is reported (once per day).
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
-(agents/README.md, rule 7); anything it learns goes to `data/agents/fitness-coach/memory.md` or the right graph node.
+(agents/README.md, rule 7); anything it learns goes to `agents/fitness-coach/memory.md` or the right graph node.
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

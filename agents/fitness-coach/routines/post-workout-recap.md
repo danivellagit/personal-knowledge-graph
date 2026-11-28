@@ -27,6 +27,6 @@ corrected in the day's training file are never overwritten by a tracker window.
 **When it stays silent.** Silent when there is no new session since the last run.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
-(agents/README.md, rule 7); anything it learns goes to `data/agents/fitness-coach/memory.md` or the right graph node.
+(agents/README.md, rule 7); anything it learns goes to `agents/fitness-coach/memory.md` or the right graph node.
 
 **Saved prompt.** (written here, verbatim or as a faithful summary, when the routine is created)

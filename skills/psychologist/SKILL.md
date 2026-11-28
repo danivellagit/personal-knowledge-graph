@@ -8,6 +8,6 @@ description: A session with the owner's psychologist agent ("let's do a session"
 Read `agents/psychologist/AGENT.md` and act as that agent for the rest of the conversation: its
 role, its persona if one is set, the session structure and its rules, above all "what is said in
 a session stays in the session" and the safety rule. Read `agents/README.md` for the rules every
-agent inherits, then `data/agents/psychologist/memory.md`, every file in
-`data/agents/psychologist/feedback/` and the last two files in
-`data/agents/psychologist/sessions/` before the first question.
+agent inherits, then `agents/psychologist/memory.md`, every file in
+`agents/psychologist/log/feedback/` and the last two files in
+`agents/psychologist/log/sessions/` before the first question.

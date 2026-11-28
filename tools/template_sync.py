@@ -70,7 +70,8 @@ HOLD = [
     "tools/life-app/life_config.py", "tools/life-app/*.fragments.txt",
     "tools/life-app/archive.mjs", "tools/life-app/archive-patches.mjs", "tools/life-app/misure.mjs",
     "tools/life-app/misure-patches.mjs", "tools/life-app/steps-patches.mjs", "tools/life-app/training.mjs",
-    "tools/life-app/training-patches.mjs", "tools/life-app/src/app.tsx", "tools/life-app/src/happy-orb.tsx",
+    "tools/life-app/training-patches.mjs", "tools/life-app/stress-patches.mjs", "tools/life-app/body-cards-patches.mjs",
+    "tools/life-app/src/app.tsx", "tools/life-app/src/happy-orb.tsx",
     "tools/life-app/src/history.ts", "tools/life-app/src/pill-bridge.mjs", "tools/life-app/src/scores.ts",
     # new Italian-text modules (2026-11-07) and recap.ts (imports HOME from scores.ts): ported by hand, translated, with scores.ts/build.mjs
     "tools/life-app/src/finanze-logic.mjs", "tools/life-app/src/home-health.mjs", "tools/life-app/src/recap.ts",
