@@ -4,10 +4,11 @@
 One JSON file per area; each is written by the agent role that owns the area (config.local.yml life_app.areas.<id>.agents,
 defaults below). Edit only your own file, then run the publisher (tools/life-app/publish.sh).
   corpo.json      the health page DATA block (fitness-coach)        medico.json    MEDICO (health-advisor)
-  mente.json      psychologist (null = "coming")                    lavoro.json    founder-assistant (+ linkedin-coach: `linkedin`)
+  mente.json      psychologist (null = "coming")                    lavoro.json    linkedin-coach (`linkedin`; a work agent of yours can own it too)
   finanze.json    accountant                                        relazioni.json best-friend
   crescita.json / vita.json  best-friend (null = "coming")          weekly-summary.json  the Home conclusion (weekly)
   corpo-history.json, life-health-history.json  written by the Life build (never by hand)
+  stress-history.json, body-signal.json, night-factors.json  optional wearable-derived cards (DATA-MODEL.md); fake samples only
 plus generated, never hand-edited MD recaps (happiness.md + <area>.md) linked to [[_me]].
 Model and field docs: tools/life-app/DATA-MODEL.md. Sample (fake) files: tools/life-app/sample-data/.
 
@@ -40,7 +41,7 @@ FILES = {
     "corpo":     dict(agent="fitness-coach", date="updatedAt", stale_h=36, nullable=False),
     "medico":    dict(agent="health-advisor", date="updated", stale_h=120 * 24, nullable=False),
     "mente":     dict(agent="psychologist", date="updated", stale_h=21 * 24, nullable=True),
-    "lavoro":    dict(agent="founder-assistant", date="updated", stale_h=14 * 24, nullable=False),
+    "lavoro":    dict(agent="linkedin-coach", date="updated", stale_h=14 * 24, nullable=False),
     "finanze":   dict(agent="accountant", date="updated", stale_h=35 * 24, nullable=False),
     "relazioni": dict(agent="best-friend", date="updated", stale_h=35 * 24, nullable=False),
     "crescita":  dict(agent="best-friend", date="updated", stale_h=35 * 24, nullable=True),
@@ -245,6 +246,16 @@ SCHEMA = {
                        "n": "int", "*": True}],
     # one row per day: that day's overall total (final value of the day; today's row refreshed by every Life build)
     "life-health-history": [{"date": "date", "total": N("num"), "source": E("build", "recap"), "*": True}],
+    # optional wearable-derived cards (Body > Stress, Body signal, What changes your nights): read-only for the build, filled by
+    # your own integration (the template ships fake sample data only, no wearable tool); row shapes in tools/life-app/DATA-MODEL.md
+    "stress-history": [{"date": "date", "label": N(E("recovery", "normal", "pressure")), "measured": "int",
+                        "min": {"rec": "int", "calm": "int", "act": "int", "press": "int"}, "avg": N("num"), "*": True}],
+    "body-signal": {"computedFor": "date", "source": "str", "latest": N("date"),
+                    "level": E("ok", "watch", "signal", "unknown"), "run": "int",
+                    "nights": [{"date": "date", "level": E("ok", "watch", "signal", "unknown"), "*": True}], "*": True},
+    "night-factors": {"computedFor": "date", "nights": "int", "minN": "int",
+                      "shown": [{"tag": "str", "label": "str", "n": "int", "effects": "any", "*": True}],
+                      "moreData": [{"tag": "str", "label": "str", "n": "int", "*": True}], "*": True},
 }
 
 
@@ -283,7 +294,7 @@ def validate_file(p):
             errs.append("corpo.days: dates must be unique and oldest first")
         if v["today"] not in ds:
             errs.append("corpo.today %s is not one of the days" % v["today"])
-    if area in ("corpo-history", "life-health-history") and not errs:
+    if area in ("corpo-history", "life-health-history", "stress-history") and not errs:
         ds = [r["date"] for r in v]
         if ds != sorted(ds) or len(set(ds)) != len(ds):
             errs.append("%s: one row per date, oldest first" % area)

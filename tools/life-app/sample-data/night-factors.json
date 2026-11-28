@@ -1,0 +1,72 @@
+{
+ "computedFor": "2030-01-14",
+ "lastNight": "2030-01-14",
+ "nights": 30,
+ "from": "2029-12-15",
+ "to": "2030-01-14",
+ "minN": 5,
+ "shown": [
+  {
+   "tag": "lateDinner",
+   "label": "Late dinner (sample)",
+   "n": 7,
+   "effects": {
+    "hrv": {
+     "diff": -3.0,
+     "pct": -7,
+     "z": 1.1,
+     "better": false,
+     "nT": 6
+    },
+    "rhr": {
+     "diff": 2.0,
+     "pct": null,
+     "z": 0.9,
+     "better": false,
+     "nT": 6
+    },
+    "sleep": {
+     "diff": -18,
+     "pct": null,
+     "z": 0.7,
+     "better": false,
+     "nT": 6
+    }
+   }
+  },
+  {
+   "tag": "earlyBed",
+   "label": "Early bedtime (sample)",
+   "n": 9,
+   "effects": {
+    "deep": {
+     "diff": 14,
+     "pct": null,
+     "z": 1.2,
+     "better": true,
+     "nT": 6
+    },
+    "sleep": {
+     "diff": 32,
+     "pct": null,
+     "z": 1.0,
+     "better": true,
+     "nT": 6
+    }
+   }
+  }
+ ],
+ "moreData": [
+  {
+   "tag": "lateWorkout",
+   "label": "Late workout (sample)",
+   "n": 3
+  }
+ ],
+ "unknown": [
+  {
+   "tag": "heavyWork",
+   "label": "Heavy work day (sample)"
+  }
+ ]
+}

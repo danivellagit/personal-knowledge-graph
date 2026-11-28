@@ -24,7 +24,7 @@ AREAS = [
     # id, default display name, default role(s), data file(s)
     ("corpo", "Body", "fitness-coach", ["corpo.json"]),
     ("salute", "Health", "health-advisor, psychologist", ["medico.json", "mente.json"]),
-    ("lavoro", "Work", "founder-assistant, linkedin-coach", ["lavoro.json"]),
+    ("lavoro", "Work", "linkedin-coach", ["lavoro.json"]),
     ("finanze", "Finances", "accountant", ["finanze.json"]),
     ("relazioni", "Relationships", "best-friend", ["relazioni.json"]),
     ("crescita", "Growth", "best-friend", ["crescita.json"]),

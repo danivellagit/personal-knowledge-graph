@@ -1,0 +1,168 @@
+// Life App: Stress (heart-rate activation at rest), spliced INSIDE the health App component by stress-patches.mjs
+// (build time). Data: STRESS_HIST = data/happiness/stress-history.json (closed days) and STRESS_LIVE = the optional
+// live file for today (path in env STRESS_LIVE; see tools/life-app/DATA-MODEL.md, "Stress"); both are written by whatever integration you wire
+// to your own wearable (heart rate while still vs the last 14 days; night = sleep HRV vs the last 14 nights). The
+// template ships fake sample data only. Words: it is the body's activation, never a claim of how the owner feels
+// (CLAUDE.md "Quotes are facts, reads are guesses"), so the page says so once. Nothing here writes data.
+// ==== FRAGMENT: stress ====
+  // ---------- Life: Stress (heart-rate activation at rest) ----------
+  type SBandId = "rec" | "calm" | "act" | "press";
+  type SRow = { date: string; label: string | null; measured: number; min: Record<SBandId, number>; avg: number | null; peak: number | null; peakAt: string | null; night: { rmssd: number; n: number; from: string; to: string; score: number | null; band: SBandId | null; norm: number | null } | null; base?: { days: number } | null; k?: string; sc?: (number | null)[]; now?: { at: string; score: number; band: SBandId; state: string | null } | null; at?: string | null };
+  const SB: { id: SBandId; name: string; color: string; lo: number; hi: number }[] = [
+    { id: "press", name: "Under pressure", color: K.warn, lo: 2.25, hi: 3 },
+    { id: "act", name: "Active", color: K.recMid, lo: 1.5, hi: 2.25 },
+    { id: "calm", name: "Calm", color: K.inB, lo: 0.75, hi: 1.5 },
+    { id: "rec", name: "Recovery", color: K.up, lo: 0, hi: 0.75 },
+  ];
+  const sBand = (id: string | null | undefined) => SB.find((b) => b.id === id) ?? null;
+  const sBandOf = (v: number) => (v < 0.75 ? SB[3] : v < 1.5 ? SB[2] : v < 2.25 ? SB[1] : SB[0]);
+  const SDAY: Record<string, string> = { recovery: "Recovery day", normal: "Normal day", pressure: "High-pressure day" };
+  const SDAYC: Record<string, string> = { recovery: K.up, normal: K.inB, pressure: K.warn };
+  const sRows = (() => {
+    const m = new Map<string, SRow>();
+    (STRESS_HIST as SRow[]).forEach((r) => { if (r.date < DATA.today) m.set(r.date, r); });
+    const L = STRESS_LIVE as SRow | null;
+    if (L && L.date === DATA.today) m.set(L.date, L);
+    return m;
+  })();
+  const stressOf = (dt: string): SRow | null => sRows.get(dt) ?? null;
+  const sNum = (v: number) => v.toFixed(1);
+  const sDur = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`);
+  // compact: a smaller pill for tight rows (the nights list), so "Under pressure" + the value fit a 375pt iPhone
+  const sPill = (text: string, col: string, compact = false) => <span style={{ ...caps, fontSize: compact ? 10 : 11, lineHeight: compact ? "14px" : "16px", letterSpacing: compact ? "0.06em" : caps.letterSpacing, color: col, background: `${col}1F`, border: `1px solid ${col}59`, borderRadius: 999, padding: compact ? "3px 8px" : "3px 10px", whiteSpace: "nowrap" }}>{text}</span>;
+  // day curve 06-24: four coloured bands, sleep hatched, gaps while moving
+  const sCurve = (r: SRow, H: number, nowMin: number | null, id: string) => {
+    const W = 340, N = 216, pad = 4, k = r.k ?? "", sc = r.sc ?? [];
+    const X = (i: number) => (i / N) * W, Y = (v: number) => pad + (1 - v / 3) * (H - 2 * pad);
+    const runs = (ch: string) => { const out: [number, number][] = []; let s = -1; for (let i = 0; i <= N; i++) { const on = i < N && ch.includes(k[i] ?? ""); if (on && s < 0) s = i; if (!on && s >= 0) { out.push([s, i]); s = -1; } } return out; };
+    const segs: ReactNode[] = [];
+    for (let i = 0; i < N; i++) {
+      const v = sc[i]; if (v === null || v === undefined) continue;
+      const w = sc[i + 1], c = sBandOf(v / 10).color;
+      if (w !== null && w !== undefined) segs.push(<line key={"l" + i} x1={X(i + 0.5)} y1={Y(v / 10)} x2={X(i + 1.5)} y2={Y(w / 10)} stroke={sBandOf((v + w) / 20).color} strokeWidth={2.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />);
+      else if (sc[i - 1] === null || sc[i - 1] === undefined) segs.push(<line key={"d" + i} x1={X(i + 0.2)} y1={Y(v / 10)} x2={X(i + 0.8)} y2={Y(v / 10)} stroke={c} strokeWidth={2.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />);
+    }
+    return (
+      <div style={st(4)}>
+        <svg aria-label="Stress day curve" data-n={sc.filter((x) => x !== null && x !== undefined).length} width="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ display: "block", height: H }}>
+          <defs><pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill={K.sleep} fillOpacity={0.06} /><line x1="0" y1="0" x2="0" y2="6" stroke={K.sleep} strokeOpacity={0.45} strokeWidth="2" /></pattern></defs>
+          {SB.map((b) => <rect key={b.id} x={0} y={Y(b.hi)} width={W} height={Y(b.lo) - Y(b.hi)} fill={b.color} fillOpacity={0.09} />)}
+          {[0.75, 1.5, 2.25].map((v) => <line key={v} x1={0} x2={W} y1={Y(v)} y2={Y(v)} stroke={K.line} strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+          {runs("s").map(([a, b]) => <rect key={"s" + a} x={X(a)} y={0} width={X(b) - X(a)} height={H} fill={`url(#${id})`} />)}
+          {runs("mp").map(([a, b]) => <rect key={"m" + a} x={X(a)} y={H - 3} width={Math.max(1, X(b) - X(a))} height={3} rx={1.5} fill={K.t3} fillOpacity={0.55} />)}
+          {nowMin !== null && nowMin > 360 ? <line x1={X((nowMin - 360) / 5)} x2={X((nowMin - 360) / 5)} y1={0} y2={H} stroke={K.t2} strokeOpacity={0.6} strokeDasharray="3 3" strokeWidth={1} vectorEffect="non-scaling-stroke" /> : null}
+          {segs}
+        </svg>
+        <div style={{ ...row, justifyContent: "space-between" }}>{["06", "12", "18", "24"].map((t) => <span key={t} style={lbl}>{t}</span>)}</div>
+      </div>
+    );
+  };
+  const sSummary = (r: SRow) => (
+    <div aria-label="Stress time per band" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", columnGap: 16, rowGap: 6 }}>
+      {[...SB].reverse().map((b) => (
+        <div key={b.id} style={{ ...row, gap: 6, justifyContent: "space-between" }}>
+          <span style={{ ...row, gap: 6, minWidth: 0 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: b.color, flex: "0 0 auto" }} /><span style={{ ...lbl, ...ell, fontSize: 13, color: K.t2 }}>{b.name}</span></span>
+          <span style={{ ...numStyle(17, r.min[b.id] ? K.t1 : K.t3), whiteSpace: "nowrap" }}>{r.min[b.id] ? sDur(r.min[b.id]) : "—"}</span>
+        </div>
+      ))}
+    </div>
+  );
+  const sNight = (r: SRow) => {
+    const n = r.night; if (!n) return null;
+    const b = sBand(n.band);
+    return <span style={lbl}>{`Night: sleep HRV ${fmt(n.rmssd)} ms${n.norm !== null ? ` · your norm ${fmt(n.norm)} ms` : ""}`}{b ? <span style={{ color: b.color, fontWeight: 700 }}>{` · ${b.name}`}</span> : null}</span>;
+  };
+  const stressCard = (() => {
+    const r = stressOf(d.date); if (!r) return null;
+    const nr = live ? r.now ?? null : null;
+    const head = nr ? { v: nr.score, b: sBandOf(nr.score) } : r.avg !== null ? { v: r.avg, b: sBandOf(r.avg) } : null;
+    const age = nr ? Math.max(0, now.min - (toMin(nr.at) ?? now.min)) : null;
+    const moving = !!nr && (nr.state === "m" || nr.state === "p");
+    const nowMin = live ? now.min : null;
+    return (
+      <div aria-label="Stress" role="button" tabIndex={0} data-v={head ? head.v : ""} data-band={head ? head.b.id : ""} onClick={() => open({ kind: "stress" } as Screen)} onKeyDown={(e: { key: string }) => { if (e.key === "Enter" || e.key === " ") open({ kind: "stress" } as Screen); }} style={{ ...card, ...st(12), cursor: "pointer" }}>
+        <div style={{ ...row, justifyContent: "space-between" }}><span style={{ ...capLbl(12), whiteSpace: "nowrap" }}>{live ? "Stress now" : `Stress · ${shortDay(d.date)}`}</span><span style={{ ...row, gap: 6, minWidth: 0 }}><span style={{ ...lbl, ...ell, color: K.t2 }}>{nr ? (age !== null && age < 60 ? `${age} min ago` : `at ${nr.at}`) : r.avg !== null ? "day average" : ""}</span>{chev(K.t3)}</span></div>
+        {head ? (
+          <div style={{ ...row, gap: 10, alignItems: "center" }}>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}><span aria-label="Stress valore" style={numStyle(44, K.t1)}>{sNum(head.v)}</span><span style={{ ...lbl, color: K.t2 }}>/ 3</span></span>
+            <span style={{ flex: 1 }} />
+            {sPill(head.b.name, head.b.color)}
+          </div>
+        ) : <span style={txt}>{r.base ? "No still moment yet today." : "Still learning your norm: at least 5 days of data are needed."}</span>}
+        {moving ? <span style={lbl}>You are moving: the value resumes when you are still.</span> : null}
+        {sCurve(r, 92, nowMin, "sh-card")}
+        {sSummary(r)}
+        <div style={{ ...row, gap: 8, flexWrap: "wrap" }}>{r.label ? sPill(SDAY[r.label] ?? r.label, SDAYC[r.label] ?? K.t2) : null}{!live && r.peak !== null ? <span style={lbl}>{`peak ${sNum(r.peak)} at ${r.peakAt}`}</span> : null}</div>
+        {sNight(r)}
+      </div>
+    );
+  })();
+  // Stress page: the picked day, 7 / 30 days as stacked bars, the nights
+  const [sRange, setSRange] = useState<number>(7);
+  const stressScreen = () => {
+    const r = stressOf(d.date), t = DATA.today, ds: string[] = [];
+    for (let x = addDays(t, -(sRange - 1)); x <= t; x = addDays(x, 1)) ds.push(x);
+    const W = 340, H = 150, n = ds.length, gap = n > 10 ? 2 : 8, bw = (W - gap * (n - 1)) / n;
+    const got = ds.map((x) => stressOf(x)).filter((x): x is SRow => !!x && x.measured > 0);
+    const avgMin = (id: SBandId) => (got.length ? Math.round(got.reduce((a, x) => a + x.min[id], 0) / got.length) : null);
+    const cnt = (l: string) => got.filter((x) => x.label === l).length;
+    const nights = ds.map((x) => stressOf(x)).filter((x): x is SRow => !!x && !!x.night).reverse().slice(0, 7);
+    return (
+      <div style={st(14)}>
+        {backBar("Stress")}
+        {r ? (
+          <div aria-label="Stress of the day" style={{ ...card, ...st(12) }}>
+            <div style={{ ...row, justifyContent: "space-between" }}><span style={capLbl(12)}>{live ? "Today" : shortDay(d.date)}</span>{r.label ? sPill(SDAY[r.label] ?? r.label, SDAYC[r.label] ?? K.t2) : null}</div>
+            <div style={{ ...row, gap: 16, flexWrap: "wrap" }}>
+              {live && r.now ? <span style={st(0)}><span style={{ ...caps, fontSize: 10, lineHeight: "14px", color: K.t3 }}>Now</span><span style={numStyle(30, sBandOf(r.now.score).color)}>{sNum(r.now.score)}</span></span> : null}
+              <span style={st(0)}><span style={{ ...caps, fontSize: 10, lineHeight: "14px", color: K.t3 }}>Average</span><span style={numStyle(30)}>{r.avg !== null ? sNum(r.avg) : "—"}</span></span>
+              <span style={st(0)}><span style={{ ...caps, fontSize: 10, lineHeight: "14px", color: K.t3 }}>Peak</span><span style={numStyle(30)}>{r.peak !== null ? sNum(r.peak) : "—"}</span>{r.peakAt ? <span style={lbl}>at {r.peakAt}</span> : null}</span>
+              <span style={st(0)}><span style={{ ...caps, fontSize: 10, lineHeight: "14px", color: K.t3 }}>Still</span><span style={numStyle(30)}>{r.measured ? sDur(r.measured) : "—"}</span></span>
+            </div>
+            {sCurve(r, 140, live ? now.min : null, "sh-page")}
+            <div style={{ ...row, gap: 12, flexWrap: "wrap" }}>
+              <span style={{ ...row, gap: 5 }}><span style={{ width: 14, height: 8, borderRadius: 2, background: `repeating-linear-gradient(45deg, ${K.sleep}88 0 2px, transparent 2px 5px)` }} /><span style={lbl}>sleep</span></span>
+              <span style={{ ...row, gap: 5 }}><span style={{ width: 14, height: 3, borderRadius: 2, background: K.t3 }} /><span style={lbl}>moving (not counted)</span></span>
+            </div>
+            {sSummary(r)}
+            {sNight(r)}
+          </div>
+        ) : null}
+        <div aria-label="Stress days" style={{ ...card, ...st(12) }}>
+          <div style={{ ...row, justifyContent: "space-between" }}>
+            <span style={capLbl(12)}>{`Last ${sRange} days`}</span>
+            {chips(<>{chip("7 days", sRange === 7, () => setSRange(7))}{chip("30 days", sRange === 30, () => setSRange(30))}</>)}
+          </div>
+          <svg aria-label={`Stress ${sRange} days`} width="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ display: "block", height: H }}>
+            {ds.map((x, i) => {
+              const q = stressOf(x), x0 = i * (bw + gap);
+              if (!q || !q.measured) return <rect key={x} x={x0} y={0} width={bw} height={H} rx={Math.min(4, bw / 3)} fill={K.track} fillOpacity={0.5} />;
+              let y = 0;
+              return <g key={x}>{SB.map((b) => { const h = (q.min[b.id] / q.measured) * H, el = h > 0 ? <rect key={b.id} x={x0} y={y} width={bw} height={h} fill={b.color} /> : null; y += h; return el; })}</g>;
+            })}
+          </svg>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0,1fr))`, gap: 0 }}>{ds.map((x, i) => <span key={x} style={{ ...lbl, fontSize: 10, textAlign: "center", visibility: n <= 10 || i % 5 === (n - 1) % 5 ? "visible" : "hidden" }}>{n <= 10 ? WD[parts(x).w].slice(0, 3) : String(parts(x).dd)}</span>)}</div>
+          <div style={{ ...row, gap: 10, flexWrap: "wrap" }}>{[...SB].reverse().map((b) => <span key={b.id} style={{ ...row, gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: b.color }} /><span style={lbl}>{b.name}</span></span>)}</div>
+          <span style={txt}>{got.length ? `${cnt("recovery")} recovery · ${cnt("normal")} normal · ${cnt("pressure")} high-pressure (${got.length} days with data)` : "No day with data yet."}</span>
+        </div>
+        <div aria-label="Stress averages" style={two}>
+          {[...SB].reverse().map((b) => { const v = avgMin(b.id); return <div key={b.id}>{stat(b.name, v === null ? "—" : sDur(v), "on average per day")}</div>; })}
+        </div>
+        {nights.length ? (
+          <div aria-label="Stress nights" style={{ ...card, padding: "4px 16px" }}>
+            {nights.map((q, j) => { const nn = q.night as NonNullable<SRow["night"]>, b = sBand(nn.band); return (
+              <div key={q.date} style={{ ...row, justifyContent: "space-between", padding: "12px 0", borderBottom: j < nights.length - 1 ? `1px solid ${K.line}` : "none" }}>
+                {/* left text shrinks and wraps (flex 1, min-width 0); pill + value never shrink; "norm 32.4 ms" never splits */}
+                <span style={{ ...st(0), flex: "1 1 auto" }}><span style={{ fontSize: 14, lineHeight: "20px", fontWeight: 600, color: K.t1 }}>{q.date === DATA.today ? "Last night" : `Night · ${shortDay(q.date)}`}</span><span style={lbl}><span style={{ whiteSpace: "nowrap" }}>{`${nn.from}–${nn.to}`}</span>{nn.norm !== null ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>{`norm ${fmt(nn.norm)} ms`}</span></> : null}</span></span>
+                <span style={{ ...row, gap: 8, flex: "0 0 auto", minWidth: "auto" }}>{b ? sPill(b.name, b.color, true) : null}<span style={{ ...numStyle(18), whiteSpace: "nowrap" }}>{`${fmt(nn.rmssd)}\u00a0ms`}</span></span>
+              </div>
+            ); })}
+          </div>
+        ) : null}
+        <div style={{ ...card, ...st(6) }}>
+          <span style={capLbl(12)}>What it shows</span>
+          <span style={txt}>How activated the heart is when you are awake and still, compared with your last two weeks, on a scale from 0 to 3. It does not measure how you feel: coffee, heat, digestion, little sleep or an illness raise it just like a tense day. At night what counts is heart rate variability (HRV) during sleep.</span>
+        </div>
+      </div>
+    );
+  };

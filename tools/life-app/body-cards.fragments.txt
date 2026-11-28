@@ -1,0 +1,108 @@
+// Life App: "Body signal" + "What changes your nights", spliced INSIDE the health App component by
+// body-cards-patches.mjs (build time). Data: BODY_SIGNAL = data/happiness/body-signal.json, NIGHT_FACTORS =
+// data/happiness/night-factors.json (shapes: tools/life-app/DATA-MODEL.md). The template ships fake sample data only
+// and no wearable tool: write the files from your own integration. A missing value is shown as "—", never filled in.
+// Card 1 is a pattern on band numbers, never a diagnosis (a health matter); card 2 shows correlations, never causes
+// (a fitness matter). Nothing here writes data.
+// ==== FRAGMENT: bodycards ====
+  // ---------- Life: Body signal (night values vs your own norm) ----------
+  type BsM = { v: number | null; norm?: number; delta: number | null; z: number | null; n: number };
+  type BsNight = { date: string; level: "ok" | "watch" | "signal" | "unknown"; run: number; trig: boolean | null; tempUp: boolean | null; wrong: string[]; missing: string[]; temp: BsM; br: BsM; spo2: BsM; rhr: BsM; hrv: BsM };
+  type BsData = { computedFor: string; latest: string | null; level: string; run: number; nights: BsNight[] } | null;
+  const BS = BODY_SIGNAL as BsData;
+  const bsC = (n: number, dec = 1) => n.toFixed(dec).replace("-", "\u2212");
+  const bsSgn = (n: number, dec = 1) => (n > 0 ? "+" : "") + bsC(n, dec);
+  const BSL: Record<string, { name: string; col: string }> = { ok: { name: "Within norm", col: K.up }, watch: { name: "Watch", col: K.recMid }, signal: { name: "Signal", col: K.warn }, unknown: { name: "Incomplete data", col: K.t3 } };
+  const bsDay = (x: string) => { const p = parts(x); return `${p.dd} ${MO[p.m - 1].slice(0, 3)}`; };
+  const bsList = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const bodySignalCard = (() => {
+    if (!BS || !BS.nights || !BS.nights.length) return (
+      <div aria-label="Body signal" data-level="unknown" style={{ ...card, ...st(8) }}>
+        <span style={capLbl(12)}>Body signal</span>
+        <span style={txt}>Night data not available: the signal cannot be computed.</span>
+      </div>
+    );
+    const nights = BS.nights;
+    const n = (live ? null : nights.find((x) => x.date === d.date)) ?? nights.filter((x) => x.level !== "unknown" || x.temp.v !== null).slice(-1)[0] ?? nights[nights.length - 1];
+    const L = BSL[n.level] ?? BSL.unknown;
+    const up = n.wrong.filter((m) => m === "br" || m === "rhr").map((m) => (m === "br" ? "breathing" : "resting heart rate"));
+    const down = n.wrong.filter((m) => m === "spo2" || m === "hrv").map((m) => (m === "spo2" ? "oxygen" : "HRV"));
+    const tTxt = n.temp.v !== null ? `temperature ${bsSgn(n.temp.v)} °C` : "temperature —";
+    const moves = [up.length ? `${bsList(up)} above your norm` : "", down.length ? `${bsList(down)} below${up.length ? "" : " your norm"}` : ""].filter(Boolean).join(", ");
+    const head = n.level === "signal" ? `${n.run} nights off norm` : n.level === "watch" ? "1 night off norm" : n.level === "ok" ? "All quiet" : "Incomplete data";
+    const body = n.level === "signal" ? `The body is reacting: ${tTxt}, ${moves}, for ${n.run} nights. Keep the day light.`
+      : n.level === "watch" ? `One night off norm: ${tTxt}, ${moves}. If it repeats tomorrow, keep the day light.`
+      : n.level === "ok" ? "No signal: night values within your norm."
+      : `Some night values are missing (${n.missing.map((m) => ({ temp: "temperature", br: "breathing", spo2: "oxygen", rhr: "heart rate", hrv: "HRV" } as Record<string, string>)[m] ?? m).join(", ") || "—"}): signal cannot be computed.`;
+    const cells: [string, BsM, string, number, number][] = [["Temp.", n.temp, "°C", 0, 2], ["Breath", n.br, "", 1, 1], ["SpO2", n.spo2, "%", -1, 1], ["Heart rate", n.rhr, "", 1, 0], ["HRV", n.hrv, "ms", -1, 0]];
+    const off = (m: BsM, dir: number, i: number) => m.z !== null && (i === 0 ? !!n.tempUp : m.z * dir >= 1);
+    const nightLbl = n.date === DATA.today ? "Last night" : `Night · ${bsDay(n.date)}`;
+    return (
+      <div aria-label="Body signal" data-level={n.level} data-night={n.date} data-run={n.run} style={{ ...card, ...st(12) }}>
+        <div style={{ ...row, justifyContent: "space-between", gap: 8 }}><span style={{ ...capLbl(12), whiteSpace: "nowrap" }}>Body signal</span><span style={{ ...lbl, ...ell, color: K.t2 }}>{nightLbl}</span></div>
+        <div style={{ ...row, gap: 10, alignItems: "center" }}>
+          <span style={{ fontSize: 20, lineHeight: "26px", fontWeight: 700, color: K.t1, flex: "1 1 auto", minWidth: 0 }}>{head}</span>
+          <span style={{ flex: "0 0 auto" }}>{sPill(L.name, L.col)}</span>
+        </div>
+        <span aria-label="Body signal text" style={txt}>{body}</span>
+        <div aria-label="Body signal values" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))", gap: 6 }}>
+          {cells.map(([name, m, u, dir, dec], i) => (
+            <div key={name} style={{ ...st(2), minWidth: 0, padding: "8px 6px", borderRadius: 10, background: off(m, dir, i) ? `${K.warn}14` : K.card2, border: `1px solid ${off(m, dir, i) ? `${K.warn}55` : K.line}` }}>
+              <span style={{ ...caps, ...ell, fontSize: 9, lineHeight: "12px", letterSpacing: "0.05em", color: K.t3 }}>{name}</span>
+              <span style={{ ...numStyle(17, off(m, dir, i) ? K.warn : K.t1), ...ell }}>{m.v === null ? "—" : i === 0 ? bsSgn(m.v) : bsC(m.v, dec)}</span>
+              <span style={{ ...lbl, ...ell, fontSize: 10, lineHeight: "13px" }}>{m.z === null ? "norm —" : `${bsSgn(m.z)} SD`}</span>
+            </div>
+          ))}
+        </div>
+        <div aria-label="Body signal 14 nights" style={st(4)}>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${nights.length}, minmax(0,1fr))`, gap: 3 }}>
+            {nights.map((x) => { const c = BSL[x.level] ?? BSL.unknown; const on = x.level === "watch" || x.level === "signal";
+              return <span key={x.date} data-date={x.date} data-level={x.level} title={`${bsDay(x.date)}: ${c.name}`} style={{ height: 16, borderRadius: 4, background: on ? c.col : x.level === "ok" ? K.track : "transparent", border: x.level === "unknown" ? `1px dashed ${K.t3}` : x.date === n.date ? `1px solid ${K.t2}` : "1px solid transparent", boxSizing: "border-box" }} />; })}
+          </div>
+          <div style={{ ...row, justifyContent: "space-between" }}><span style={lbl}>{bsDay(nights[0].date)}</span><span style={lbl}>{`last ${nights.length} nights`}</span><span style={lbl}>{bsDay(nights[nights.length - 1].date)}</span></div>
+        </div>
+        <span style={lbl}>Compares the nights with your previous 2 weeks. Not a diagnosis: if you do not feel well, talk to a doctor.</span>
+      </div>
+    );
+  })();
+  // ---------- Life: What changes your nights (evening -> night correlations) ----------
+  type NfE = { diff: number; pct: number | null; z: number; better: boolean; nT: number };
+  type NfData = { nights: number; from: string | null; to: string | null; minN: number; shown: { tag: string; label: string; n: number; effects: Record<string, NfE> }[]; moreData: { tag: string; label: string; n: number }[]; unknown: { tag: string; label: string }[] } | null;
+  const NF = NIGHT_FACTORS as NfData;
+  const nfTxt = (k: string, e: NfE) => {
+    const s = (v: number, dec = 0) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(dec);
+    if (k === "hrv") return `HRV ${s(e.pct ?? 0)}%`;
+    if (k === "rhr") return `heart rate ${s(e.diff, Math.abs(e.diff) < 1 ? 1 : 0)} bpm`;
+    if (k === "sleep") return `sleep ${s(e.diff)} min`;
+    if (k === "deep") return `deep ${s(e.diff)} min`;
+    return `recovery ${s(e.diff)}`;
+  };
+  const nightFactorsCard = (() => {
+    if (!NF) return null;
+    return (
+      <div aria-label="What changes your nights" data-shown={NF.shown.length} data-nights={NF.nights} style={{ ...card, ...st(12) }}>
+        <div style={{ ...row, justifyContent: "space-between", gap: 8 }}><span style={{ ...capLbl(12), ...ell }}>What changes your nights</span><span style={{ ...lbl, whiteSpace: "nowrap" }}>{`${NF.nights} nights`}</span></div>
+        {NF.shown.length ? NF.shown.map((f, j) => {
+          const es = Object.entries(f.effects).sort((a, b) => b[1].z - a[1].z);
+          const top = es.slice(0, 2), rest = es.slice(2);
+          return (
+            <div key={f.tag} data-tag={f.tag} data-n={f.n} style={{ ...st(3), paddingTop: j ? 10 : 0, borderTop: j ? `1px solid ${K.line}` : "none" }}>
+              <div style={{ ...row, justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
+                <span style={{ fontSize: 15, lineHeight: "20px", fontWeight: 600, color: K.t1, flex: "1 1 auto", minWidth: 0 }}>{f.label}</span>
+                <span style={{ ...lbl, whiteSpace: "nowrap", flex: "0 0 auto" }}>{`${f.n} evenings`}</span>
+              </div>
+              <span style={{ fontSize: 14, lineHeight: "20px" }}>{top.map(([k, e], i) => <span key={k}>{i ? <span style={{ color: K.t3 }}>{", "}</span> : null}<span style={{ whiteSpace: "nowrap", color: e.better ? K.up : K.warn, fontWeight: 600 }}>{nfTxt(k, e)}</span></span>)}</span>
+              {rest.length ? <span style={lbl}>{rest.map(([k, e]) => nfTxt(k, e)).join(" · ")}</span> : null}
+            </div>
+          );
+        }) : <span style={txt}>No factor with enough evenings for a comparison yet.</span>}
+        {NF.moreData.length || NF.unknown.length ? (
+          <div aria-label="Needs more data" style={{ ...st(3), paddingTop: 10, borderTop: `1px solid ${K.line}` }}>
+            <span style={{ ...caps, fontSize: 10, lineHeight: "14px", color: K.t3 }}>Needs more data</span>
+            <span style={lbl}>{[...NF.moreData.map((m) => `${m.label} (${m.n} ${m.n === 1 ? "evening" : "evenings"}, ${NF.minN} needed)`), ...NF.unknown.map((u) => `${u.label} (no data)`)].join(" · ")}</span>
+          </div>
+        ) : null}
+        <span style={lbl}>{`${NF.nights} nights analysed${NF.from && NF.to ? ` (${bsDay(NF.from)} – ${bsDay(NF.to)})` : ""}, each evening compared with the night after, weekdays against weekdays and weekends against weekends. These are correlations, not causes.`}</span>
+      </div>
+    );
+  })();

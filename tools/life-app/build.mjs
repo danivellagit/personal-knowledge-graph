@@ -7,6 +7,7 @@
 //     the publisher passes a copy with DATA = data/happiness/corpo.json and MEDICO = medico.json (tools/happiness.py inject)
 //   Mind, Work, Finances, Relationships, Growth, Life -> data/happiness/<area>.json (one file per area/agent)
 //   Body rolling history -> data/happiness/corpo-history.json (refreshed here)
+//   Body Stress / Body signal / night factors -> data/happiness/stress-history.json, body-signal.json, night-factors.json (read only; optional)
 //   Life Health history -> data/happiness/life-health-history.json (today's row refreshed here, closed days frozen)
 //   --scores-only: stop after the history and write the numbers the app shows (out/scores.json, for the MD recaps); no password needed
 //   Optional: Deadlines <- <kb>/data/finance/scadenzario.md · Compleanni <- <kb>/data/people/*.md (birthday:) ·
@@ -22,6 +23,8 @@ import { AREA_MODULES } from "./area-modules.mjs";
 import { readTraining } from "./training.mjs";
 import { trainingPatches } from "./training-patches.mjs";
 import { stepsPatches } from "./steps-patches.mjs";
+import { stressPatches } from "./stress-patches.mjs";
+import { bodyCardsPatches } from "./body-cards-patches.mjs";
 import { archivePatches } from "./archive-patches.mjs";
 import { readArchive } from "./archive.mjs";
 import { misurePatches } from "./misure-patches.mjs";
@@ -242,6 +245,15 @@ trainingPatches(patch, HERE, training.lifts);
 // Body steps card + Steps page (goal = corpo.json stepsGoal, history = STEPS_HIST): tools/life-app/steps-patches.mjs
 stepsPatches(patch, HERE);
 full = 'import { STEPS_HIST } from "./gen";\n' + full;
+// Body > Stress card under the live heart-rate card + Stress page (heart-rate activation at rest vs the last 14 days, night =
+// sleep HRV; data/happiness/stress-history.json + the optional live file, STRESS_HIST / STRESS_LIVE below):
+// tools/life-app/stress-patches.mjs + stress.fragments.txt. The template ships fake sample data and no wearable tool.
+stressPatches(patch, HERE);
+full = 'import { STRESS_HIST, STRESS_LIVE } from "./gen";\n' + full;
+// Body > "Body signal" under Stress + Body > Sleep "What changes your nights" (data/happiness/body-signal.json and
+// night-factors.json; BODY_SIGNAL / NIGHT_FACTORS below): tools/life-app/body-cards-patches.mjs + body-cards.fragments.txt
+bodyCardsPatches(patch, HERE);
+full = 'import { BODY_SIGNAL, NIGHT_FACTORS } from "./gen";\n' + full;
 // Health > Medical > Archive (visits, reports, surgeries, lab draws, vaccines) from data/health/records.md,
 // vaccinations.md and data/body/labs/ (archive.mjs): tools/life-app/archive-patches.mjs + archive.fragments.txt
 archivePatches(patch, HERE);
@@ -311,6 +323,10 @@ const genWith = (h) => gen + `export const SLEEP_BODY: { date: string; min: numb
 export const SLEEP_NEED: number = ${sleepNeed};
 export const BODY_DAYS: Day[] = ${JSON.stringify(bodyDays.sort((a, b) => (a.date < b.date ? -1 : 1)))};
 export const STEPS_HIST: { date: string; steps: number }[] = ${JSON.stringify(stepsHist)};
+export const STRESS_HIST: unknown[] = ${JSON.stringify(stress.hist)};
+export const STRESS_LIVE: unknown = ${JSON.stringify(stress.live)};
+export const BODY_SIGNAL: unknown = ${JSON.stringify(bodyCards.signal)};
+export const NIGHT_FACTORS: unknown = ${JSON.stringify(bodyCards.factors)};
 export const LIFE_HEALTH_HISTORY: { date: string; total: number | null; areas?: Record<string, number | null>; source: string }[] = ${JSON.stringify(lhOld.map((r) => ({ date: r.date, total: r.total, areas: r.areas, source: r.source })))};
 export const CORPO_HISTORY: { date: string; source: string; sonno: number | null; recupero: number | null; sforzo: number | null; nutrizione: number | null; allenamento: number | null; oggi: number | null; n: number; gym?: number | null; sport?: number | null }[] = ${JSON.stringify(h)};\n`;
 
@@ -357,6 +373,34 @@ console.log(`steps history: ${stepsHist.length} days (${stepsHist[0]?.date} .. $
 const sleepBody = bodyDays.filter((d) => d.sleepMin !== null).map((d) => ({ date: d.date, min: d.sleepMin, nap: d.napMin })).sort((a, b) => (a.date < b.date ? -1 : 1));
 // same base need as the health app (8 h); the health app adds today's strain and the carried debt for tonight's plan
 const sleepNeed = 480;
+
+// 2d. Stress: closed days from data/happiness/stress-history.json (day curves only for the last 31 days, to keep the bundle
+// small), today from the optional live file named by env STRESS_LIVE (keep it outside the repo so a frequent refresh never
+// dirties a checkout). Read-only here: build.mjs never writes either file. A live file from another day is ignored; a
+// missing history file means no Stress card data (the card then says it is still learning).
+const stress = (() => {
+  const slim = (r, curve) => { const o = { date: r.date, label: r.label, measured: r.measured, min: r.min, avg: r.avg, peak: r.peak, peakAt: r.peakAt, night: r.night ?? null, base: r.base ? { days: r.base.days } : null };
+    if (curve && r.k) { o.k = r.k; o.sc = r.sc; } if (r.now !== undefined) { o.now = r.now; o.at = r.at ?? null; } return o; };
+  const hf = join(dataDir, "stress-history.json"), lf = process.env.STRESS_LIVE || "";
+  const rows = existsSync(hf) ? JSON.parse(readFileSync(hf, "utf8")) : [];
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: CFG.timezone }).format(new Date());
+  const cut = new Date(Date.parse(today + "T00:00:00Z") - 31 * 86400000).toISOString().slice(0, 10);
+  let live = null;
+  try { const l = lf && existsSync(lf) ? JSON.parse(readFileSync(lf, "utf8")) : null; if (l && l.date === today) live = slim(l, true); } catch { live = null; }
+  const hist = rows.filter((r) => r.date < today).map((r) => slim(r, r.date >= cut));
+  console.log(`stress: ${hist.length} days (${hist[0]?.date} .. ${hist[hist.length - 1]?.date}), live ${live ? live.date + " " + (live.at ?? "") : "none"}`);
+  return { hist, live };
+})();
+
+// 2e. Body signal + What changes your nights: data/happiness/body-signal.json and night-factors.json, read-only here; a
+// missing file = null (the cards then say the data is not available). The per-evening rows of night-factors stay out of the bundle.
+const bodyCards = (() => {
+  const rd = (f) => { try { const p = join(dataDir, f); return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null; } catch { return null; } };
+  const signal = rd("body-signal.json"), f = rd("night-factors.json");
+  const factors = f ? { nights: f.nights, from: f.from, to: f.to, minN: f.minN, shown: f.shown, moreData: f.moreData, unknown: f.unknown || [] } : null;
+  console.log(`body signal: ${signal ? `${signal.latest} ${signal.level} (${signal.run})` : "none"}; night factors: ${factors ? `${factors.nights} nights, ${factors.shown.length} shown` : "none"}`);
+  return { signal, factors };
+})();
 
 // 3. bundle
 const work = join(HERE, "out/work"); rmSync(work, { recursive: true, force: true }); mkdirSync(work, { recursive: true });

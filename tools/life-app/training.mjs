@@ -1,6 +1,6 @@
 // Build-time only: data/training/*.md (MD first: the markdown is the source of truth, the app only displays it) ->
 // TRAINING { logs, sessions, plans } and the lift history (LIFTS) for the Life App Body pages.
-// Format: data/agents/fitness-coach/memory.md "Training log format (Life App)".
+// Format: agents/fitness-coach/memory.md "Training log format (Life App)".
 //   - one "## " heading per session in data/training/training-YYYY-MM-DD.md; the first HH:MM in it is the start time
 //   - under it an "### Exercises" table: | Exercise | Sets | Reps | kg | Notes |  (Italian headers also accepted; empty cell = not stated, "~60" = about 60)
 //   - plan templates in data/training/plans/*.md: frontmatter name, kind, match, default + the same "### Exercises" table

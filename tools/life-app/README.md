@@ -10,7 +10,7 @@ an app; without the password the site is noise.
 | Home: Life Health ring, the weekly picture | `weekly-summary.json`, `life-health-history.json` | whoever writes the Monday recap |
 | Body: calories, steps, sleep, training, body trends | `corpo.json` (+ `corpo-history.json`) | fitness-coach |
 | Health: labs, check-ups, pills, mind | `medico.json`, `mente.json` | health-advisor, psychologist |
-| Work | `lavoro.json` | founder-assistant, linkedin-coach |
+| Work | `lavoro.json` | linkedin-coach |
 | Finances | `finanze.json` (+ `data/finance/scadenzario.md` deadlines if present) | accountant |
 | More: Relationships, Growth, Life | `relazioni.json`, `crescita.json`, `vita.json` | best-friend |
 
@@ -109,6 +109,7 @@ pass before every build; `python3 tools/happiness.py check` lists files that are
 | `*-patches.mjs`, `*.fragments.txt`, `training.mjs`, `area-modules.mjs` | build-time additions to the health page |
 | `src/lifelog*.mjs`, `src/pill-bridge.mjs` | the optional write-back |
 | `make_sample_data.py`, `sample-data/` | the fake data a fresh clone builds with |
+| `stress.fragments.txt`, `body-cards.fragments.txt`, `stress-patches.mjs`, `body-cards-patches.mjs` | Body Stress card + page, Body signal, night factors; fed by optional files (see DATA-MODEL.md), fake sample data only, no wearable tool |
 | `verify.mjs`, `tests/` | headless end-to-end check, unit tests (`node --test tests/*.test.mjs`) |
 
 ## Sync (maintainers)

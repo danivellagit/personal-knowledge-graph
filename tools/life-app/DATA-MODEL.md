@@ -12,7 +12,7 @@ Notation: `key?` optional; `date` = `YYYY-MM-DD`; `datetime` = `YYYY-MM-DDTHH:MM
 | `corpo.json` | fitness-coach | 36 h |
 | `medico.json` | health-advisor | 120 days |
 | `mente.json` | psychologist | 21 days |
-| `lavoro.json` | founder-assistant | 14 days |
+| `lavoro.json` | linkedin-coach (or your own work agent) | 14 days |
 | `finanze.json` | accountant | 35 days |
 | `relazioni.json` | best-friend | 35 days |
 | `crescita.json` | best-friend | 35 days |
@@ -343,3 +343,29 @@ sfere:
   source: one of: "build", "recap"
   …
 ```
+
+## Optional wearable-derived cards: `stress-history.json`, `body-signal.json`, `night-factors.json`
+
+Three optional files feed the Body > Stress card, the Stress page, the "Body signal" card and Body > Sleep "What changes your
+nights". The build only reads them (`build.mjs`, steps 2d and 2e) and passes them through to the app; a missing file means
+the card says it has no data yet. They are not part of `SCHEMA` (no validator): whatever you use to fill them is yours. **The
+template ships no wearable-specific tool for them**, only fake sample data (`sample-data/`, written by `make_sample_data.py`)
+so the cards render on a fresh clone. Row shapes (all numbers are examples, the sample ones are fake):
+
+```
+stress-history.json   [ one row per closed day, oldest first ]
+  date: date            label: E("normal","pressure","recovery")    measured: int (minutes with a score)
+  min: { rec, calm, act, press: int }      avg: num   peak: num   peakAt: "HH:MM"
+  base: { days: int, … }                   night: N({ rmssd, n, from, to, score, band, norm })
+  k?: str   216 chars, one per 5 minutes from 06:00 (s asleep, m moving, p just after moving, r/c/a/h = score band)
+  sc?: [ N(int) × 216 ]   score x 10 per bucket, null when not scored      (k and sc kept for the last 31 days only)
+STRESS_LIVE file      same row for today (+ now, at); path in env STRESS_LIVE, keep it outside the repo; ignored if date != today
+body-signal.json      { computedFor, source, latest: date, level: E("ok","watch","signal"), run: int, triggeredDays: int,
+                        nights: [ { date, temp|br|spo2|rhr|hrv: { v, norm, delta, z, n }, tempUp: bool, wrong: [str],
+                                    missing: [str], trig: bool, run: int, level } ] }
+night-factors.json    { computedFor, lastNight, nights: int, from, to, minN: int,
+                        shown: [ { tag, label, n, effects: { hrv|rhr|sleep|deep|rec: { diff, pct, z, better, nT } } } ],
+                        moreData: [ { tag, label, n } ], unknown: [ { tag, label, why? } ] }
+```
+
+The cards show an observation about your own numbers against your own baseline. They are not a diagnosis.

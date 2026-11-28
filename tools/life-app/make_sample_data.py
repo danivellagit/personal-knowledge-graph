@@ -98,6 +98,89 @@ def sfera(key, name, status, line, step):
     return {"key": key, "name": name, "status": status, "line": line, "steps": [step]}
 
 
+BANDS = (("rec", "r", 0.75), ("calm", "c", 1.5), ("act", "a", 2.25), ("press", "h", 99))
+
+
+def band_of(v):
+    return next(b for b in BANDS if v < b[2])
+
+
+def stress_day(d, R):
+    """One FAKE closed day for the Stress card: 216 five-minute buckets 06:00-24:00 (k = state letters, sc = score x10)."""
+    k, sc = [], []
+    for i in range(216):
+        if i < 18 or i >= 214:                          # asleep early morning, a short sleep tail at the end
+            k.append("s"); sc.append(None); continue
+        if i % 47 in (0, 1, 2):                         # a few moving buckets, then "after moving" while the pulse settles
+            k.append("m"); sc.append(None); continue
+        if i % 47 in (3, 4):
+            k.append("p"); sc.append(None); continue
+        v = max(0.0, min(3.0, 1.0 + 0.9 * (1 if 60 <= i <= 100 else 0) + R.uniform(-0.45, 0.6)))
+        b = band_of(v)
+        k.append(b[1]); sc.append(int(round(v * 10)))
+    mins = {b[0]: 0 for b in BANDS}
+    scored = [(i, s) for i, s in enumerate(sc) if s is not None]
+    for _, s in scored:
+        mins[band_of(s / 10)[0]] += 5
+    measured = sum(mins.values())
+    avg = round(sum(s for _, s in scored) / len(scored) / 10, 1)
+    pk_i, pk = max(scored, key=lambda x: x[1])
+    pm = 360 + pk_i * 5
+    label = ("pressure" if mins["press"] >= 0.25 * measured else "recovery" if mins["rec"] >= 0.25 * measured else "normal")
+    norm = round(R.uniform(34, 52), 1)
+    rm = round(norm * R.uniform(0.8, 1.25), 1)
+    sc_n = round(max(0.0, min(3.0, 1.5 - 0.75 * ((rm - norm) / norm * 4))), 1)
+    return {"date": iso(d), "label": label, "measured": measured, "min": mins, "avg": avg, "peak": round(pk / 10, 1), "peakAt": hm(pm),
+            "base": {"days": 14}, "night": {"rmssd": rm, "n": 84, "from": "23:20", "to": "07:05", "score": sc_n, "band": band_of(sc_n)[0], "norm": norm},
+            "k": "".join(k), "sc": sc}
+
+
+def stress_history(today, R):
+    return [stress_day(today - dt.timedelta(days=i), R) for i in range(14, 0, -1)]
+
+
+def metric(R, mean, sd, floor, digits, bump=0.0):
+    z = round(R.uniform(-0.9, 0.9) + bump, 1)
+    v = round(mean + z * max(sd, floor), digits)
+    return {"v": v, "norm": mean, "delta": round(v - mean, digits + 1), "z": z, "n": 14}
+
+
+def body_signal(today, R):
+    nights = []
+    run = 0
+    for j, i in enumerate(range(14, 0, -1)):
+        d = today - dt.timedelta(days=i - 1)           # the night ending this morning is dated today
+        off = j in (9, 10)                              # two fake off-norm nights in a row, a few days ago
+        temp = metric(R, 0.0, 0.1, 0.1, 2, 0.0)
+        if off:
+            temp["v"], temp["delta"], temp["z"] = 0.7, 0.7, 4.0
+        br = metric(R, 14.5, 0.4, 0.2, 1, 1.6 if off else 0.0)
+        rhr = metric(R, 58.0, 1.5, 0.5, 0, 1.6 if off else 0.0)
+        spo2 = metric(R, 96.0, 0.5, 0.2, 1, -1.6 if off else 0.0)
+        hrv = metric(R, 42.0, 5.0, 1.0, 0, -1.6 if off else 0.0)
+        wrong = [k for k, m, dr in (("br", br, 1), ("rhr", rhr, 1), ("spo2", spo2, -1), ("hrv", hrv, -1)) if m["z"] * dr >= 1]
+        trig = bool(off and len(wrong) >= 2)
+        run = run + 1 if trig else 0
+        nights.append({"date": iso(d), "temp": temp, "br": br, "spo2": spo2, "rhr": rhr, "hrv": hrv, "tempUp": bool(off), "wrong": wrong,
+                       "missing": [], "trig": trig, "run": run, "level": "signal" if run >= 2 else "watch" if run == 1 else "ok"})
+    last = nights[-1]
+    return {"computedFor": iso(today), "source": "sample", "latest": last["date"], "level": last["level"], "run": last["run"],
+            "triggeredDays": sum(1 for n in nights if n["trig"]), "nights": nights}
+
+
+def night_factors(today, R):
+    def eff(diff, pct, z, better):
+        return {"diff": diff, "pct": pct, "z": z, "better": better, "nT": 6}
+    return {"computedFor": iso(today), "lastNight": iso(today), "nights": 30, "from": iso(today - dt.timedelta(days=30)), "to": iso(today),
+            "minN": 5,
+            "shown": [{"tag": "lateDinner", "label": "Late dinner (sample)", "n": 7,
+                       "effects": {"hrv": eff(-3.0, -7, 1.1, False), "rhr": eff(2.0, None, 0.9, False), "sleep": eff(-18, None, 0.7, False)}},
+                      {"tag": "earlyBed", "label": "Early bedtime (sample)", "n": 9,
+                       "effects": {"deep": eff(14, None, 1.2, True), "sleep": eff(32, None, 1.0, True)}}],
+            "moreData": [{"tag": "lateWorkout", "label": "Late workout (sample)", "n": 3}],
+            "unknown": [{"tag": "heavyWork", "label": "Heavy work day (sample)"}]}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -106,6 +189,7 @@ def main():
     a = ap.parse_args()
     today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
     R = random.Random(int(today.strftime("%Y%m%d")))
+    R2 = random.Random(int(today.strftime("%Y%m%d")) + 1)   # own stream: adding data files never changes the older ones
     d0 = iso(today)
     files = {
         "corpo": corpo(today, R),
@@ -129,6 +213,9 @@ def main():
         "vita": {"updated": d0, "status": "bene", "line": "Sample: time for yourself.", "source": "sample",
                  "sfere": [sfera("hobby", "Hobbies", "bene", "Sample: one active hobby.", "Plan the weekend (sample).")],
                  "todo": [{"titolo": "Sample to-do", "quando": "this week", "data": iso(today + dt.timedelta(days=5)), "priorita": "media", "fonte": "personal-tasks"}]},
+        "stress-history": stress_history(today, R2),
+        "body-signal": body_signal(today, R2),
+        "night-factors": night_factors(today, R2),
         "corpo-history": [],
         "life-health-history": [],
         "weekly-summary": {"week": today.strftime("%G-W%V"), "from": iso(today - dt.timedelta(days=today.weekday() + 7)),
