@@ -42,7 +42,7 @@ agents() {   # every agent folder in the main checkout (folders starting with _ 
 
 check_agent() {
   [ -n "${1:-}" ] || die "missing <agent> (one of: $(agents | tr '\n' ' '))"
-  case "$1" in *[!a-z0-9-]*) die "bad agent name: $1" ;; esac
+  case "$1" in -*|*[!a-z0-9-]*) die "bad agent name: $1" ;; esac
   [ -d "$MAIN/agents/$1" ] || [ -d "$WT_ROOT/$1/agents/$1" ] \
     || die "no agents/$1/ folder. New agent? Follow agents/README.md, 'New agent onboarding'."
 }
@@ -287,5 +287,6 @@ case "${1:-}" in
   path)   shift; check_agent "${1:-}"; echo "$WT_ROOT/$1" ;;
   status) shift; cmd_status ;;
   doctor) shift; cmd_doctor "$@" ;;
+  -h|--help|help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

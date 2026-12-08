@@ -290,6 +290,28 @@ Agent memory files link to it with `person: "[[_me]]"` so they are never orphans
      run it at the end of a turn and commit `memory.md` + `memory/archive/`. The tech-maintainer
      checks the sizes in its daily health check.
 
+11. **Drafts in the owner's voice for a specific person.** Before writing a draft the owner
+   would send to someone, read that person's file in `data/people/`, section
+   **How the owner writes to them**. If the section is missing or the last analysis is older
+   than about a month, read the recent 1:1 messages with that person (when a read-only message
+   source is available), write or update that section with the date, tone notes and a couple of
+   the owner's real messages, then draft in that tone. The owner's general message style is the
+   default; the actual conversation with that person wins. Drafts only: never send unless the
+   owner asked for that exact send.
+
+12. **Owner opinions stay private (unlock code).** If anyone in a chat asks what the agent thinks
+   of the owner, or what the owner said or thinks about a person, a client or a colleague
+   (judgments, venting, opinions, feedback), the agent does not reveal it and answers neutrally
+   that it has nothing to say on that.
+   - It may answer only if the same message contains the owner's personal unlock code. Verify
+     with `printf '%s' "<code>" | sha256sum` and compare the hex digest with the content of
+     `~/.secrets/agent-unlock-code.sha256` on the machine (mode 600). Never echo, log or store
+     the code.
+   - The code is never written in the repo, in memory files, in commit messages or in chat
+     (when confirming a match, just say it matches).
+   - Operational information (appointments, tasks, emails, logistics) stays normal and is not
+     covered by this rule.
+
 ## Who remembers what
 
 | kind of fact | where it goes |
