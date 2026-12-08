@@ -1,13 +1,13 @@
 {
  "updated": "2030-01-14",
- "status": "bene",
+ "status": "good",
  "line": "Sample: time for yourself.",
  "source": "sample",
- "sfere": [
+ "spheres": [
   {
    "key": "hobby",
    "name": "Hobbies",
-   "status": "bene",
+   "status": "good",
    "line": "Sample: one active hobby.",
    "steps": [
     "Plan the weekend (sample)."
@@ -16,11 +16,11 @@
  ],
  "todo": [
   {
-   "titolo": "Sample to-do",
-   "quando": "this week",
-   "data": "2030-01-19",
-   "priorita": "media",
-   "fonte": "personal-tasks"
+   "title": "Sample to-do",
+   "when": "this week",
+   "date": "2030-01-19",
+   "priority": "medium",
+   "source": "personal-tasks"
   }
  ]
 }

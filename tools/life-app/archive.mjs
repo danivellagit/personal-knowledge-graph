@@ -74,7 +74,7 @@ function readVaccines(kb, records) {
         const s = sessions.get(date); if (!s.names.includes(f.name)) s.names.push(f.name);
         s.doses = s.doses || []; s.doses.push(`${f.name}: ${doseIt(c[ix("dose")])}`);
       } else if (/not done|non fatt/i.test(raw)) {
-        f.status = "da fare"; const due = /\b(19|20)\d\d\b/.exec(raw); f.note = due ? `Never done (was due in ${due[0]})` : "Never done";
+        f.status = "to-do"; const due = /\b(19|20)\d\d\b/.exec(raw); f.note = due ? `Never done (was due in ${due[0]})` : "Never done";
       } // "none (slot empty)": an empty slot of a complete series, ignored
     }
   }
@@ -82,19 +82,19 @@ function readVaccines(kb, records) {
   if (unk) for (const c of unk.slice(1)) {
     const f = fam(c[0]), st = (c[1] || "").toLowerCase();
     if (f.doses.length) continue;
-    if (/^never|not received|never received/.test(st)) { f.status = "da fare"; f.note = "Never done"; }
-    else { f.status = "non noto"; f.note = "Not in the record"; }
+    if (/^never|not received|never received/.test(st)) { f.status = "to-do"; f.note = "Never done"; }
+    else { f.status = "unknown"; f.note = "Not in the record"; }
   }
   const today = new Date().toISOString().slice(0, 10);
   const booked = records.filter((r) => r.type === "vaccino" && r.date >= today);
   const rows = [...fams.values()].map((f) => {
     const doses = f.doses.sort((a, b) => (a.date < b.date ? -1 : 1));
     const bk = booked.find((r) => f.words.some((w) => r.title.toLowerCase().includes(w)));
-    let status = f.status ?? (doses.length ? "fatto" : "non noto");
-    if (bk && status !== "fatto") status = "prenotato";
+    let status = f.status ?? (doses.length ? "done" : "unknown");
+    if (bk && status !== "done") status = "booked";
     return { name: f.name, status, doses, booked: bk ? { date: bk.date, title: bk.title, place: bk.place } : null, note: f.note };
   });
-  const order = { prenotato: 0, "da fare": 1, fatto: 2, "non noto": 3 };
+  const order = { booked: 0, "to-do": 1, done: 2, "unknown": 3 };
   rows.sort((a, b) => order[a.status] - order[b.status]);
   return { rows, sessions: [...sessions.values()] };
 }

@@ -5,7 +5,7 @@
 //   - screen { kind: "steps" }: today vs the goal, current and best streak, days at goal this month, best day,
 //     last 30 days chart with the goal line, averages (7 days, 30 days, this vs last month), month by month
 //   - the kcal card drops its own small "Steps" tile in the Life App (the card below says it once)
-// Data: STEPS_HIST (gen.ts, from data/body/steps-history.md + data/body/body-*.md) and corpo.json (days, history, stepsGoal).
+// Data: STEPS_HIST (gen.ts, from data/body/steps-history.md + data/body/body-*.md) and body.json (days, history, stepsGoal).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

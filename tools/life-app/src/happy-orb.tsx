@@ -7,7 +7,7 @@ import type { ReactNode } from "grok/canvas";
 
 export type OrbArea = { id: string; score: number | null };
 const HUE: Record<string, string> = {
-  corpo: "#00E89A", salute: "#FF5E86", lavoro: "#5FA8FF", finanze: "#FFD04A", relazioni: "#FF9A3D", crescita: "#A98BFF", vita: "#38E0D2",
+  body: "#00E89A", health: "#FF5E86", work: "#5FA8FF", finances: "#FFD04A", relationships: "#FF9A3D", growth: "#A98BFF", life: "#38E0D2",
 };
 const GREY = "#56606A";
 const hexA = (hex: string, a: number) => {

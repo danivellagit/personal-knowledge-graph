@@ -1,26 +1,26 @@
 // Scores for every area. Inputs are only the real data blocks; null means "coming".
 // The app shows results and tips only, never this logic.
-import { DATA, MEDICO, recoveryOf, bioModel, sleepScore, strainScore, debtText as debtFmt, cardioMin, dayOf, addDays, parts, isNum, avg, nums, sum, clamp, sdev, bedRel, daysBetween, kindOf, dayMacro } from "./salute-core";
-import type { Day, Workout, MedLab, MedCheck } from "./salute-core";
-import { MENTE } from "./data/mente";
-import { LAVORO } from "./data/lavoro";
-import type { Status } from "./data/lavoro";
-import { FINANZE } from "./data/finanze";
-import { RELAZIONI } from "./data/relazioni";
-import { CRESCITA } from "./data/crescita";
-import { VITA } from "./data/vita";
-import { SCADENZE, CORPO_HISTORY, SLEEP_BODY, SLEEP_NEED, BODY_DAYS, LIFE_HEALTH_HISTORY } from "./gen";
+import { DATA, MEDICAL, recoveryOf, bioModel, sleepScore, strainScore, debtText as debtFmt, cardioMin, dayOf, addDays, parts, isNum, avg, nums, sum, clamp, sdev, bedRel, daysBetween, kindOf, dayMacro } from "./health-core";
+import type { Day, Workout, MedLab, MedCheck } from "./health-core";
+import { MIND } from "./data/mind";
+import { WORK } from "./data/work";
+import type { Status } from "./data/work";
+import { FINANCES } from "./data/finances";
+import { RELATIONSHIPS } from "./data/relationships";
+import { GROWTH } from "./data/growth";
+import { LIFE_AREA } from "./data/life";
+import { SCADENZE, BODY_HISTORY, SLEEP_BODY, SLEEP_NEED, BODY_DAYS, LIFE_HEALTH_HISTORY } from "./gen";
 import { LIFE } from "./life-config";
 // display name, agent label and weight of each area come from config.local.yml (life_app.areas.<id>, tools/life-app/life_config.py)
 const AC = (id: string) => LIFE.areas.find((a) => a.id === id) ?? { id, name: id, agents: "", weight: 1, enabled: true };
 const agentOf = (id: string, i = 0): string => (AC(id).agents.split(",")[i] ?? AC(id).agents.split(",")[0] ?? "").trim();
 
-export type AreaId = "corpo" | "salute" | "lavoro" | "finanze" | "relazioni" | "crescita" | "vita";
+export type AreaId = "body" | "health" | "work" | "finances" | "relationships" | "growth" | "life";
 // ring: what the hub ring shows when it is not the 0-100 score (Effort shows the strain 0-21, as in its page)
 export type Sub = { key: string; name: string; score: number | null; line: string; tip?: string | null; ring?: { label: string; frac: number } | null };
 export type Area = { id: AreaId; name: string; agents: string; score: number | null; subs: Sub[]; tip: string | null };
 
-const STATUS: Record<Status, number> = { bene: 85, "da seguire": 60, critico: 30 };
+const STATUS: Record<Status, number> = { good: 85, "watch": 60, critical: 30 };
 // weakest weighs more; below the minimum threshold the total cannot be high
 export const combine = (xs: (number | null)[]): number | null => {
   const v = nums(xs); if (!v.length) return null;
@@ -63,13 +63,13 @@ export const sleepDebt = (date: string): SleepDebt | null => {
 // one format for the debt in both apps (the health app's)
 export const debtText = debtFmt;
 // Sleep score = the night's performance with the accumulated debt folded in (a long debt keeps it down)
-const sonnoOn = (x: Day, date: string): number | null => {
+const sleepOn = (x: Day, date: string): number | null => {
   const sl = sleepScore(x), db = sleepDebt(date);
   return sl === null ? null : db === null ? sl : Math.round(sl * 0.7 + db.score * 0.3);
 };
 // recovery: the health app's own rule (30-day norm of HRV and resting HR + the Sleep score shown), so hub and page agree
-export const recScore = (x: Day): number | null => recoveryOf(x, sonnoOn(x, x.date));
-export const corpoFacts = (() => {
+export const recScore = (x: Day): number | null => recoveryOf(x, sleepOn(x, x.date));
+export const bodyFacts = (() => {
   const sl = sleepScore(tDay), rec = recScore(tDay);
   // nutrition: closed days with meals
   const PT = DATA.proteinTarget;
@@ -97,12 +97,12 @@ export const corpoFacts = (() => {
   };
   const isGymW = (w: Workout) => ["grid", "palestra"].includes(kindOf(w));
   const isSportW = (w: Workout) => { const k = sportKind(kindOf(w), w.name); return k !== null && kinds.includes(k); };
-  const done = (d: string, p: (w: Workout) => boolean) => (dayOf(d)?.workouts ?? []).filter((w) => w.status === "fatto" && p(w)).length;
+  const done = (d: string, p: (w: Workout) => boolean) => (dayOf(d)?.workouts ?? []).filter((w) => w.status === "done" && p(w)).length;
   const gymGoal = isNum(DATA.gymWeeklyGoal) && DATA.gymWeeklyGoal > 0 ? DATA.gymWeeklyGoal : null;
   const sportGoal = SG && isNum(SG.count) && SG.count > 0 ? SG.count : null;
-  // sessions done on a day: the DATA day when it has it, else the counts kept in corpo-history (rows written while the day
+  // sessions done on a day: the DATA day when it has it, else the counts kept in body-history (rows written while the day
   // was a DATA day); null = no training log for that day (older Fitbit-only days: unknown, left out, never counted as 0)
-  const HIST_BY = new Map(CORPO_HISTORY.map((h) => [h.date, h]));
+  const HIST_BY = new Map(BODY_HISTORY.map((h) => [h.date, h]));
   const countOn = (d: string): { gym: number; sport: number } | null => {
     if (dayOf(d)) return { gym: done(d, isGymW), sport: done(d, isSportW) };
     const h = HIST_BY.get(d);
@@ -137,8 +137,8 @@ export const corpoFacts = (() => {
   const long = longAt(DATA.today);
   const train = long.score;
   // Today: sessions done today and still planned today
-  const todayDone = (tDay.workouts ?? []).filter((w) => w.status === "fatto").length;
-  const todayPlanned = Math.max((tDay.workouts ?? []).filter((w) => w.status === "pianificato").length, (DATA.upcoming ?? []).filter((u) => u.date === DATA.today).length);
+  const todayDone = (tDay.workouts ?? []).filter((w) => w.status === "done").length;
+  const todayPlanned = Math.max((tDay.workouts ?? []).filter((w) => w.status === "planned").length, (DATA.upcoming ?? []).filter((u) => u.date === DATA.today).length);
   // biology: same rules as the health app's biological age
   const bio = DATA.bioAge ?? null;
   const chrono = (() => { if (!bio?.birthDate) return null; const b = parts(bio.birthDate), t = parts(DATA.today); return t.y - b.y - (t.m < b.m || (t.m === b.m && t.dd < b.dd) ? 1 : 0); })();
@@ -156,7 +156,7 @@ export const corpoFacts = (() => {
   const bioAge = chrono === null ? null : Math.round((chrono + y.reduce((a, b) => a + b, 0)) * 2) / 2;
   const bioDiff = bioAge !== null && chrono !== null ? Math.round((bioAge - chrono) * 2) / 2 : null;
   const bioScore = bioDiff === null ? null : Math.round(clamp(70 - 10 * bioDiff, 5, 100));
-  // a day's training score (Today and corpo-history): the long-term adherence as of that day, never the weekly view
+  // a day's training score (Today and body-history): the long-term adherence as of that day, never the weekly view
   const goalsAt = (date: string): number | null => longAt(date, 4).score;
   const nutrOn = (x: Day): number | null => (x.meals.length ? pct(dayN(x)) : null);
   return { goalsAt, countOn, longAt, nutrOn, day: tDay, sl, rec, srScore: nums([sl, rec]).length ? Math.round(avg([sl, rec]) as number) : null, nutr, nutrDays: nd.length, gym, gymGoal, sport, sportGoal, train, trainWeek, trainLongDays: long.days, trainWeeks: long.weeks, gymLong: long.gym, sportLong: long.sport, todayDone, todayPlanned, chrono, bioAge, bioDiff, bioScore, proteinToday: tDay.proteinG, PT };
@@ -177,38 +177,38 @@ const strainSub = (x: Day): { score: number | null; value: number | null; range:
 export const daySubs = (date: string): Sub[] => {
   const x = dayOf(date) ?? tDay, sl = sleepScore(x), rc = recScore(x), st = strainSub(x);
   return [
-    { key: "sonno", name: "Sleep", score: sonnoOn(x, x.date), line: !isNum(x.sleepMin) ? "Night missing" : `${Math.floor(x.sleepMin / 60)}:${String(Math.round(x.sleepMin % 60)).padStart(2, "0")} slept${(() => { const db = sleepDebt(x.date); return db && db.min >= 15 ? ` · debt ${debtText(db.min)}` : x.bedtime ? ` · in bed at ${x.bedtime}` : ""; })()}`, tip: (() => { const t = coachPick(/letto|sonno|dorm|\bbed\b|sleep/i); return t && !/\d{1,2}[:.]\d{2}/.test(t) ? t : (sleepDebt(x.date)?.min ?? 0) >= 60 ? "An early night tonight to recover lost sleep: the right time is in Sleep." : "A slightly earlier night tonight: the right time is in Sleep."; })() },
-    { key: "recupero", name: "Recovery", score: rc, line: rc === null ? "Night data coming" : `Level ${rc >= 67 ? "high" : rc >= 34 ? "medium" : "low"}${(() => { const p = dayOf(addDays(x.date, -1)), s = p ? strainScore(p) : null; return s === null ? "" : ` · yesterday's effort ${itn1(s)}`; })()}`, tip: rc !== null && rc < 34 ? "Light movement today and a long night." : null },
-    { key: "sforzo", name: "Effort", score: st.score, ring: st.value === null ? null : { label: itn1(st.value), frac: clamp(st.value / 21, 0, 1) }, line: st.value === null ? "Upcoming activities" : `Goal ${st.range[0]}–${st.range[1]}${isNum(x.steps) ? ` · ${String(Math.round(x.steps)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} steps` : ""}`, tip: st.value !== null && st.value < st.range[0] && x.date === DATA.today ? `There is room to move more today: aim for an effort of ${st.range[0]}–${st.range[1]}.` : st.value !== null && st.value > st.range[1] ? "High effort: lighter tomorrow." : null },
+    { key: "sleep", name: "Sleep", score: sleepOn(x, x.date), line: !isNum(x.sleepMin) ? "Night missing" : `${Math.floor(x.sleepMin / 60)}:${String(Math.round(x.sleepMin % 60)).padStart(2, "0")} slept${(() => { const db = sleepDebt(x.date); return db && db.min >= 15 ? ` · debt ${debtText(db.min)}` : x.bedtime ? ` · in bed at ${x.bedtime}` : ""; })()}`, tip: (() => { const t = coachPick(/letto|sonno|dorm|\bbed\b|sleep/i); return t && !/\d{1,2}[:.]\d{2}/.test(t) ? t : (sleepDebt(x.date)?.min ?? 0) >= 60 ? "An early night tonight to recover lost sleep: the right time is in Sleep." : "A slightly earlier night tonight: the right time is in Sleep."; })() },
+    { key: "recovery", name: "Recovery", score: rc, line: rc === null ? "Night data coming" : `Level ${rc >= 67 ? "high" : rc >= 34 ? "medium" : "low"}${(() => { const p = dayOf(addDays(x.date, -1)), s = p ? strainScore(p) : null; return s === null ? "" : ` · yesterday's effort ${itn1(s)}`; })()}`, tip: rc !== null && rc < 34 ? "Light movement today and a long night." : null },
+    { key: "strain", name: "Effort", score: st.score, ring: st.value === null ? null : { label: itn1(st.value), frac: clamp(st.value / 21, 0, 1) }, line: st.value === null ? "Upcoming activities" : `Goal ${st.range[0]}–${st.range[1]}${isNum(x.steps) ? ` · ${String(Math.round(x.steps)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} steps` : ""}`, tip: st.value !== null && st.value < st.range[0] && x.date === DATA.today ? `There is room to move more today: aim for an effort of ${st.range[0]}–${st.range[1]}.` : st.value !== null && st.value > st.range[1] ? "High effort: lighter tomorrow." : null },
   ];
 };
 const mix = (a: number | null, wa: number, b: number | null, wb: number) => (a === null ? b : b === null ? a : (a * wa + b * wb) / (wa + wb));
-export const corpoDailyFrom = (sl: number | null, rc: number | null, sf: number | null, train: number | null, nutr: number | null): number | null =>
+export const bodyDailyFrom = (sl: number | null, rc: number | null, sf: number | null, train: number | null, nutr: number | null): number | null =>
   combine([mix(sl, 1, rc, 1), mix(train, 0.7, sf, 0.3), nutr]);
-// the day's section scores (also used at build time to write data/corpo-history.json); train = null when the gym log is unknown
-export const daySections = (date: string, withTrain = true): { sonno: number | null; recupero: number | null; sforzo: number | null; nutrizione: number | null; allenamento: number | null; oggi: number | null } | null => {
+// the day's section scores (also used at build time to write data/body-history.json); train = null when the gym log is unknown
+export const daySections = (date: string, withTrain = true): { sleep: number | null; recovery: number | null; strain: number | null; nutrition: number | null; training: number | null; today: number | null } | null => {
   const x = dayOf(date); if (!x) return null;
   const ds = daySubs(date), S = (k: string) => ds.find((y) => y.key === k)?.score ?? null;
-  const sl = S("sonno"), rc = S("recupero"), sf = S("sforzo"), nu = corpoFacts.nutrOn(x), tr = withTrain ? corpoFacts.goalsAt(date) : null;
+  const sl = S("sleep"), rc = S("recovery"), sf = S("strain"), nu = bodyFacts.nutrOn(x), tr = withTrain ? bodyFacts.goalsAt(date) : null;
   // a day with no data of its own yet (e.g. just after midnight) has no Today score, not one made of the week goals alone
-  return { sonno: sl, recupero: rc, sforzo: sf, nutrizione: nu, allenamento: tr, oggi: nums([sl, rc, sf, nu]).length ? corpoDailyFrom(sl, rc, sf, tr, nu) : null };
+  return { sleep: sl, recovery: rc, strain: sf, nutrition: nu, training: tr, today: nums([sl, rc, sf, nu]).length ? bodyDailyFrom(sl, rc, sf, tr, nu) : null };
 };
 // Nutrition of one day (the Body "Today" block follows the picked day)
 export const nutrSubOn = (date: string): Sub => {
   const x = dayOf(date), pr = x?.proteinG, isT = date === DATA.today;
-  return { key: "nutrizione", name: "Nutrition", score: x ? corpoFacts.nutrOn(x) : null,
-    line: isNum(pr) ? `Protein ${isT ? "today " : ""}${String(Math.round((pr as number) * 10) / 10)} of ${corpoFacts.PT} g` : isT ? "Today's meals not logged yet" : "Meals not logged" };
+  return { key: "nutrition", name: "Nutrition", score: x ? bodyFacts.nutrOn(x) : null,
+    line: isNum(pr) ? `Protein ${isT ? "today " : ""}${String(Math.round((pr as number) * 10) / 10)} of ${bodyFacts.PT} g` : isT ? "Today's meals not logged yet" : "Meals not logged" };
 };
-export const corpoDaily = (date: string): number | null => daySections(date)?.oggi ?? null;
+export const bodyDaily = (date: string): number | null => daySections(date)?.today ?? null;
 // ---- Body in three views for every daily section: Today = the day;
 // Week = Monday-to-date average of the days with a value (resets on Monday, shown only); Long term = average over
 // the 90 closed days before today + one row per rolling week (13) (the values behind Body / Life Health). Real rows only:
-// a DATA day is scored live (as the app shows it), older days come from corpo-history; no value = not counted.
-export type SecKey = "sonno" | "recupero" | "sforzo" | "nutrizione" | "oggi";
+// a DATA day is scored live (as the app shows it), older days come from body-history; no value = not counted.
+export type SecKey = "sleep" | "recovery" | "strain" | "nutrition" | "today";
 const SEC_MEMO = new Map<string, number | null>();
 export const secOn = (key: SecKey, date: string): number | null => {
   const id = key + date; if (SEC_MEMO.has(id)) return SEC_MEMO.get(id) as number | null;
-  const h = CORPO_HISTORY.find((r) => r.date === date) ?? null;
+  const h = BODY_HISTORY.find((r) => r.date === date) ?? null;
   const v = dayOf(date) ? (daySections(date)?.[key] ?? null) : h ? ((h as Record<string, unknown>)[key] as number | null) ?? null : null;
   SEC_MEMO.set(id, isNum(v) ? v : null); return isNum(v) ? v : null;
 };
@@ -230,68 +230,68 @@ export const secLong = (key: SecKey) => {
 };
 // Long term: the daily score over up to 90 closed days of the rolling history (grows over time) + the 13-week training
 // adherence (Long term view, no Monday reset)
-const HIST_DAYS = CORPO_HISTORY.filter((h) => h.date < DATA.today && h.date >= addDays(DATA.today, -LONG_DAYS));
-const histDaily = nums(HIST_DAYS.map((h) => h.oggi));
-const closedDaily = histDaily.length ? histDaily : nums(days.filter((x) => x.date !== DATA.today).map((x) => corpoDaily(x.date)));
-export const CORPO_HISTORY_DAYS = closedDaily.length;
-export const CORPO_HISTORY_FROM: string = CORPO_HISTORY.length ? CORPO_HISTORY[0].date : DATA.today;
+const HIST_DAYS = BODY_HISTORY.filter((h) => h.date < DATA.today && h.date >= addDays(DATA.today, -LONG_DAYS));
+const histDaily = nums(HIST_DAYS.map((h) => h.today));
+const closedDaily = histDaily.length ? histDaily : nums(days.filter((x) => x.date !== DATA.today).map((x) => bodyDaily(x.date)));
+export const BODY_HISTORY_DAYS = closedDaily.length;
+export const BODY_HISTORY_FROM: string = BODY_HISTORY.length ? BODY_HISTORY[0].date : DATA.today;
 // Biology lives under Health: it does not feed Body
-export const CORPO_LONG: number | null = combine([closedDaily.length ? Math.round(avg(closedDaily) as number) : null, corpoFacts.train]);
-const corpo = ((): Area => {
-  const c = corpoFacts;
+export const BODY_LONG: number | null = combine([closedDaily.length ? Math.round(avg(closedDaily) as number) : null, bodyFacts.train]);
+const body = ((): Area => {
+  const c = bodyFacts;
   const subs: Sub[] = [
     ...daySubs(DATA.today),
-    { key: "nutrizione", name: "Nutrition", score: c.nutr, line: isNum(c.proteinToday) ? `Protein today ${String(Math.round(c.proteinToday * 10) / 10)} of ${c.PT} g` : "Today's meals not logged yet", tip: coachPick(/protein|cena|pasto|cibo|dinner|meal|food/i) ?? "One more protein meal today." },
-    { key: "allenamento", name: "Training", score: c.train, line: `Week: gym ${c.gym}${c.gymGoal ? ` of ${c.gymGoal}` : ""}${c.sportGoal ? ` · matches ${c.sport} of ${c.sportGoal}` : ""}`, tip: coachPick(/palestra|allen|recupero|\bgym\b|train|workout|recover/i) },
+    { key: "nutrition", name: "Nutrition", score: c.nutr, line: isNum(c.proteinToday) ? `Protein today ${String(Math.round(c.proteinToday * 10) / 10)} of ${c.PT} g` : "Today's meals not logged yet", tip: coachPick(/protein|cena|pasto|cibo|dinner|meal|food/i) ?? "One more protein meal today." },
+    { key: "training", name: "Training", score: c.train, line: `Week: gym ${c.gym}${c.gymGoal ? ` of ${c.gymGoal}` : ""}${c.sportGoal ? ` · matches ${c.sport} of ${c.sportGoal}` : ""}`, tip: coachPick(/palestra|allen|recupero|\bgym\b|train|workout|recover/i) },
   ];
   const weakest = [...subs].filter((s) => s.score !== null && s.tip).sort((a, b) => (a.score as number) - (b.score as number))[0];
   // Body = rest (sleep + recovery), movement (weekly training + today's strain), nutrition, biology; weights never shown
   // Body has two scores: "Today" (that day's sections, follows the day picker) and "Long term" (the trend of the daily
   // score over the days on record + weekly goals + biology; moves slowly). Happiness uses "Long term". Weights never shown.
-  return { id: "corpo", name: AC("corpo").name, agents: AC("corpo").agents, score: CORPO_LONG, subs, tip: weakest?.tip ?? null };
+  return { id: "body", name: AC("body").name, agents: AC("body").agents, score: BODY_LONG, subs, tip: weakest?.tip ?? null };
 })();
 
 // ---------- Health ----------
 export const todayISO = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: LIFE.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } })();
 export const medFacts = (() => {
-  const items: MedLab[] = MEDICO.groups.flatMap((g) => g.items);
-  const limite = items.filter((m) => m.status === "limite").length;
-  let f = items.length ? (items.length - limite * 0.5) / items.length : null;
-  const age = daysBetween(MEDICO.lab.date, todayISO);
+  const items: MedLab[] = MEDICAL.groups.flatMap((g) => g.items);
+  const borderline = items.filter((m) => m.status === "borderline").length;
+  let f = items.length ? (items.length - borderline * 0.5) / items.length : null;
+  const age = daysBetween(MEDICAL.lab.date, todayISO);
   if (f !== null && age > 365) f *= 0.85;
-  const overdue = MEDICO.checks.filter((c: MedCheck) => c.due !== null && c.due < todayISO).length;
-  const score = f === null ? null : Math.round(clamp(f * 100 - 5 * overdue - 10 * MEDICO.lab.outOfRange, 1, 100));
-  const next = [...MEDICO.checks].filter((c) => c.due !== null).sort((a, b) => ((a.due as string) < (b.due as string) ? -1 : 1));
-  return { items: items.length, limite, score, labAgeDays: age, overdue, next };
+  const overdue = MEDICAL.checks.filter((c: MedCheck) => c.due !== null && c.due < todayISO).length;
+  const score = f === null ? null : Math.round(clamp(f * 100 - 5 * overdue - 10 * MEDICAL.lab.outOfRange, 1, 100));
+  const next = [...MEDICAL.checks].filter((c) => c.due !== null).sort((a, b) => ((a.due as string) < (b.due as string) ? -1 : 1));
+  return { items: items.length, borderline, score, labAgeDays: age, overdue, next };
 })();
-const salute = ((): Area => {
+const health = ((): Area => {
   const m = medFacts, n = m.next[0];
   const subs: Sub[] = [
-    { key: "medico", name: "Medical", score: m.score, line: `Tests of ${(([y, m, d]) => `${Number(d)} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]} ${y}`)(MEDICO.lab.date.split("-"))} · ${MEDICO.lab.outOfRange ? `${MEDICO.lab.outOfRange} out of range` : "no values out of range"}`, tip: n ? `${n.title}: ${n.dueText}.` : null },
+    { key: "medical", name: "Medical", score: m.score, line: `Tests of ${(([y, m, d]) => `${Number(d)} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]} ${y}`)(MEDICAL.lab.date.split("-"))} · ${MEDICAL.lab.outOfRange ? `${MEDICAL.lab.outOfRange} out of range` : "no values out of range"}`, tip: n ? `${n.title}: ${n.dueText}.` : null },
     // Biology (biological age from the wearable model + labs, the health app's own rules), moved here from Body
-    { key: "biologia", name: "Biology", score: corpoFacts.bioScore, line: corpoFacts.bioAge === null ? "Coming" : `Biological age ${String(corpoFacts.bioAge)}${corpoFacts.chrono !== null ? ` vs ${corpoFacts.chrono} years` : ""}`, tip: "Keep tracking your key health markers and schedule your routine check-ups." },
-    { key: "mente", name: "Mind", score: MENTE ? STATUS[MENTE.status] : null, line: MENTE ? MENTE.line : `Coming · how you are, with ${agentOf("salute", 1) || "your agent"}. Only what you decide`, tip: MENTE?.tip ?? null },
+    { key: "biologia", name: "Biology", score: bodyFacts.bioScore, line: bodyFacts.bioAge === null ? "Coming" : `Biological age ${String(bodyFacts.bioAge)}${bodyFacts.chrono !== null ? ` vs ${bodyFacts.chrono} years` : ""}`, tip: "Keep tracking your key health markers and schedule your routine check-ups." },
+    { key: "mind", name: "Mind", score: MIND ? STATUS[MIND.status] : null, line: MIND ? MIND.line : `Coming · how you are, with ${agentOf("health", 1) || "your agent"}. Only what you decide`, tip: MIND?.tip ?? null },
   ];
   const weakest = [...subs].filter((s) => s.score !== null).sort((a, b) => (a.score as number) - (b.score as number))[0];
-  return { id: "salute", name: AC("salute").name, agents: AC("salute").agents, score: combine(subs.map((s) => s.score)), subs, tip: weakest?.tip ?? null };
+  return { id: "health", name: AC("health").name, agents: AC("health").agents, score: combine(subs.map((s) => s.score)), subs, tip: weakest?.tip ?? null };
 })();
 
 // ---------- Work ----------
-const lavoro = ((): Area => {
-  const L = LAVORO;
+const work = ((): Area => {
+  const L = WORK;
   // sub-areas (Clienti, Team, Ruolo...): their verdicts make the score, like Relationships; tip = the work agent's tip or the weakest's first step
-  if (L.sfere && L.sfere.length) {
-    const sf: Sub[] = L.sfere.map((s) => ({ key: s.key, name: s.name, score: s.score ?? STATUS[s.status], line: s.line, tip: s.steps[0] ?? null }));
-    const sod: Sub = { key: "soddisfazione", name: "Satisfaction", score: L.soddisfazione ? STATUS[L.soddisfazione.status] : null, line: L.soddisfazione?.line ?? "Coming · how much you enjoy your work and find it meaningful" };
+  if (L.spheres && L.spheres.length) {
+    const sf: Sub[] = L.spheres.map((s) => ({ key: s.key, name: s.name, score: s.score ?? STATUS[s.status], line: s.line, tip: s.steps[0] ?? null }));
+    const sod: Sub = { key: "satisfaction", name: "Satisfaction", score: L.satisfaction ? STATUS[L.satisfaction.status] : null, line: L.satisfaction?.line ?? "Coming · how much you enjoy your work and find it meaningful" };
     const weakest = [...sf].sort((a, b) => (a.score as number) - (b.score as number))[0];
-    return { id: "lavoro", name: AC("lavoro").name, agents: AC("lavoro").agents, score: combine([...sf, sod].map((s) => s.score)), subs: [...sf, sod], tip: L.tip ?? weakest?.tip ?? L.priorita?.steps[0] ?? null };
+    return { id: "work", name: AC("work").name, agents: AC("work").agents, score: combine([...sf, sod].map((s) => s.score)), subs: [...sf, sod], tip: L.tip ?? weakest?.tip ?? L.verdict?.steps[0] ?? null };
   }
   const subs: Sub[] = [
-    { key: "priorita", name: "Priorities", score: L.priorita ? STATUS[L.priorita.status] : null, line: L.priorita?.line ?? "Coming", tip: L.priorita?.steps[0] ?? null },
-    { key: "soddisfazione", name: "Satisfaction", score: L.soddisfazione ? STATUS[L.soddisfazione.status] : null, line: L.soddisfazione?.line ?? "Coming · how much you enjoy your work and find it meaningful" },
+    { key: "verdict", name: "Priorities", score: L.verdict ? STATUS[L.verdict.status] : null, line: L.verdict?.line ?? "Coming", tip: L.verdict?.steps[0] ?? null },
+    { key: "satisfaction", name: "Satisfaction", score: L.satisfaction ? STATUS[L.satisfaction.status] : null, line: L.satisfaction?.line ?? "Coming · how much you enjoy your work and find it meaningful" },
     { key: "linkedin", name: "LinkedIn", score: null, line: L.linkedin ? `${String(L.linkedin.followers).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} follower · ${String(L.linkedin.impressions7d).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} impressions in 7 days` : "Coming" },
   ];
-  return { id: "lavoro", name: AC("lavoro").name, agents: AC("lavoro").agents, score: combine(subs.map((s) => s.score)), subs, tip: subs[0].tip ?? null };
+  return { id: "work", name: AC("work").name, agents: AC("work").agents, score: combine(subs.map((s) => s.score)), subs, tip: subs[0].tip ?? null };
 })();
 
 // ---------- Finances ----------
@@ -309,40 +309,40 @@ export const scadenze: Scad[] = SCADENZE.map((x) => {
   const kind: Scad["kind"] = isPaid(x.stato) ? "pagata" : /scadut|overdue/i.test(x.scadenza) || (due !== null && due < todayISO) ? "scaduta" : /subito|asap|immediately/i.test(x.scadenza) || (due !== null && daysBetween(todayISO, due) <= 14) ? "urgente" : "aperta";
   return { ...x, kind, due };
 }).sort((a, b) => { const o = { scaduta: 0, urgente: 1, aperta: 2, pagata: 3 }; return o[a.kind] - o[b.kind] || ((a.due ?? "9") < (b.due ?? "9") ? -1 : 1); });
-const finanze = ((): Area => {
-  const F = FINANZE;
+const finances = ((): Area => {
+  const F = FINANCES;
   const over = scadenze.filter((x) => x.kind === "scaduta").length, urg = scadenze.filter((x) => x.kind === "urgente").length, open = scadenze.filter((x) => x.kind === "aperta").length;
   const sScore = scadenze.length ? Math.round(clamp(100 - 10 * over - 5 * urg - 1.5 * open, 5, 100)) : null;
-  const spese = F.spese ? Math.round(clamp((F.spese.monthlyIn / F.spese.monthlyCost) * 100, 1, 100)) : null;
-  const marg = F.margine ? Math.round(clamp((F.margine.months / 6) * 100, 1, 100)) : null;
+  const expenses = F.expenses ? Math.round(clamp((F.expenses.monthlyIn / F.expenses.monthlyCost) * 100, 1, 100)) : null;
+  const marg = F.runway ? Math.round(clamp((F.runway.months / 6) * 100, 1, 100)) : null;
   const mine = scadenze.find((x) => (x.kind === "scaduta" || x.kind === "urgente") && LIFE.ownerWords.some((w) => new RegExp(`(^|[^\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu").test(x.chi)));
   const subs: Sub[] = [
     { key: "scadenze", name: "Taxes and deadlines", score: sScore, line: scadenze.length ? `${over} overdue · ${urg} urgent · ${open} open` : "Coming", tip: mine ? `${mine.cosa}${mine.importo && /\d/.test(mine.importo) ? ` (${mine.importo}\u00A0€)` : ""}.` : F.verdict?.steps[0] ?? null },
-    { key: "spese", name: "Spending covered", score: spese, line: F.spese ? "Income and spending this month" : "Coming · whether this month's income comfortably covers spending" },
-    { key: "margine", name: "Margin", score: marg, line: F.margine ? `${F.margine.months} months of spending covered` : "Coming · how many months of spending your savings cover" },
+    { key: "expenses", name: "Spending covered", score: expenses, line: F.expenses ? "Income and spending this month" : "Coming · whether this month's income comfortably covers spending" },
+    { key: "runway", name: "Margin", score: marg, line: F.runway ? `${F.runway.months} months of spending covered` : "Coming · how many months of spending your savings cover" },
   ];
-  return { id: "finanze", name: AC("finanze").name, agents: AC("finanze").agents, score: combine(subs.map((s) => s.score)), subs, tip: subs[0].tip ?? null };
+  return { id: "finances", name: AC("finances").name, agents: AC("finances").agents, score: combine(subs.map((s) => s.score)), subs, tip: subs[0].tip ?? null };
 })();
 
 // ---------- Relationships ----------
-const relazioni = ((): Area => {
-  const subs: Sub[] = RELAZIONI.sfere.map((s) => ({ key: s.key, name: s.name, score: s.score ?? STATUS[s.status], line: s.line, tip: s.steps[0] ?? null }));
+const relationships = ((): Area => {
+  const subs: Sub[] = RELATIONSHIPS.spheres.map((s) => ({ key: s.key, name: s.name, score: s.score ?? STATUS[s.status], line: s.line, tip: s.steps[0] ?? null }));
   const weakest = [...subs].sort((a, b) => (a.score as number) - (b.score as number))[0];
-  return { id: "relazioni", name: AC("relazioni").name, agents: AC("relazioni").agents, score: combine(subs.map((s) => s.score)), subs, tip: weakest?.tip ?? null };
+  return { id: "relationships", name: AC("relationships").name, agents: AC("relationships").agents, score: combine(subs.map((s) => s.score)), subs, tip: weakest?.tip ?? null };
 })();
 
 // Growth / Life: one verdict, or sub-areas with verdict + steps like Relationships (score from the verdicts, tip = weakest's first step)
-type Sfera = { key: string; name: string; status: Status; score?: number; line: string; steps: string[] };
-const simple = (id: AreaId, name: string, agents: string, d: { status: Status; line: string; tip?: string | null; sfere?: Sfera[] } | null): Area => {
+type Sphere = { key: string; name: string; status: Status; score?: number; line: string; steps: string[] };
+const simple = (id: AreaId, name: string, agents: string, d: { status: Status; line: string; tip?: string | null; spheres?: Sphere[] } | null): Area => {
   if (!d) return { id, name, agents, score: null, subs: [], tip: null };
-  if (!d.sfere || !d.sfere.length) return { id, name, agents, score: STATUS[d.status], subs: [], tip: d.tip ?? null };
-  const subs: Sub[] = d.sfere.map((s) => ({ key: s.key, name: s.name, score: s.score ?? STATUS[s.status], line: s.line, tip: s.steps[0] ?? null }));
+  if (!d.spheres || !d.spheres.length) return { id, name, agents, score: STATUS[d.status], subs: [], tip: d.tip ?? null };
+  const subs: Sub[] = d.spheres.map((s) => ({ key: s.key, name: s.name, score: s.score ?? STATUS[s.status], line: s.line, tip: s.steps[0] ?? null }));
   const weakest = [...subs].sort((a, b) => (a.score as number) - (b.score as number))[0];
   return { id, name, agents, score: combine(subs.map((s) => s.score)), subs, tip: d.tip ?? weakest?.tip ?? null };
 };
 
 // areas switched off in config (life_app.areas.<id>.enabled: false) are not shown and not counted
-export const AREAS: Area[] = [corpo, salute, lavoro, finanze, relazioni, simple("crescita", AC("crescita").name, AC("crescita").agents, CRESCITA), simple("vita", AC("vita").name, AC("vita").agents, VITA)].filter((a) => AC(a.id).enabled);
+export const AREAS: Area[] = [body, health, work, finances, relationships, simple("growth", AC("growth").name, AC("growth").agents, GROWTH), simple("life", AC("life").name, AC("life").agents, LIFE_AREA)].filter((a) => AC(a.id).enabled);
 // the overall total: same rule as combine (the weakest weighs more, a very low area caps the total), with the configured
 // per-area weights in the mean (weight 0 = shown on Home but left out of the total)
 const combineWeighted = (xs: { score: number | null; w: number }[]): number | null => {

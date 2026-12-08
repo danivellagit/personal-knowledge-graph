@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useGrokTheme } from "grok/canvas";
 import type { ReactNode, CSSProperties, ChangeEvent } from "grok/canvas";
 
 type Meal = { time: string; name: string; dish: string; kcal: number | null; protein: number | null; carbs?: number | null; fat?: number | null; sugar?: number | null; fibre?: number | null; salt?: number | null };
-type Workout = { time: string; name: string; status: "fatto" | "pianificato"; detail: string; kind?: string | null; kcal?: number | null; durationMin?: number | null; avgHr?: number | null; maxHr?: number | null; pctAbove140?: number | null; minAbove140?: number | null; partners?: string | null; zoneMin?: { fatBurn?: number | null; cardio?: number | null; peak?: number | null } | null; exercises?: string[] | null };
+type Workout = { time: string; name: string; status: "done" | "planned"; detail: string; kind?: string | null; kcal?: number | null; durationMin?: number | null; avgHr?: number | null; maxHr?: number | null; pctAbove140?: number | null; minAbove140?: number | null; partners?: string | null; zoneMin?: { fatBurn?: number | null; cardio?: number | null; peak?: number | null } | null; exercises?: string[] | null };
 type Day = {
   date: string; eatenKcal: number | null; proteinG: number | null; burnedKcal: number | null; activeKcal: number | null; basalKcal: number | null;
   fitbitTotalKcal: number | null; steps: number | null; incomplete: boolean; note: string | null; meals: Meal[]; workouts: Workout[];
@@ -37,7 +37,7 @@ const HAIR_PHOTOS: HairPhoto[] = (() => { const g: unknown = typeof globalThis !
 //   spo2?, spo2Low? (average and lowest night SpO2 %), breathing? (breaths/min), tempDev? (°C vs wearable baseline), hrSleepMin? (lowest HR in sleep)
 //   -> from `python3 tools/night_vitals.py` (reads data/body/body-YYYY-MM-DD.md); null or absent when missing
 //   meals[]: { time, name (Breakfast|Lunch|Snack|Dinner), dish, kcal, protein, carbs?, fat?, sugar?, fibre?, salt? }
-//   workouts[]: { time, name, status ("fatto"|"pianificato"), detail, kind? (grid|palestra|padel|beach|tennis|camminata|sport),
+//   workouts[]: { time, name, status ("done"|"planned"), detail, kind? (grid|palestra|padel|beach|tennis|camminata|sport),
 //                 kcal? (Fitbit), durationMin?, avgHr?, maxHr?, pctAbove140? (% tempo >140 bpm), minAbove140?,
 //                 partners? ("solo" | names), zoneMin? { fatBurn?, cardio?, peak? } (wearable active zone minutes), exercises? string[] }
 // DATA.upcoming[]?: { date, time, name, kind?, detail?, partners? } upcoming sport events (padel/tennis/tournament = "Match day")
@@ -174,7 +174,7 @@ const DATA: { updatedAt: string; today: string; proteinTarget: number; days: Day
         {
           time: "18:30",
           name: "Gym (sample)",
-          status: "fatto",
+          status: "done",
           detail: "Sample workout",
           kind: "palestra",
           kcal: 320,
@@ -317,7 +317,7 @@ const DATA: { updatedAt: string; today: string; proteinTarget: number; days: Day
         {
           time: "19:00",
           name: "Tennis (sample)",
-          status: "fatto",
+          status: "done",
           detail: "Sample match",
           kind: "tennis",
           kcal: 480,
@@ -394,7 +394,7 @@ const DATA: { updatedAt: string; today: string; proteinTarget: number; days: Day
         {
           time: "18:30",
           name: "Gym (sample)",
-          status: "fatto",
+          status: "done",
           detail: "Sample workout",
           kind: "palestra",
           kcal: 320,
@@ -500,7 +500,7 @@ const DATA: { updatedAt: string; today: string; proteinTarget: number; days: Day
         {
           time: "19:00",
           name: "Gym (sample)",
-          status: "pianificato",
+          status: "planned",
           detail: "Scheduled",
           kind: "palestra"
         }
@@ -1163,14 +1163,14 @@ const LIFTS: { date: string; ex: string; kg: number; sets: number | null; reps: 
   { date: "2030-01-08", ex: "Sample exercise", kg: 20, sets: 3, reps: 10 },
 ];
 
-// ==== MEDICO: medical data, OUTSIDE the DATA block. The build replaces it with data/happiness/medico.json. ====
-type MedLab = { name: string; value: string; unit: string; ref: string; status: "ok" | "limite"; long?: boolean; bar?: { v: number; lo: number | null; hi: number | null; min: number; max: number } };
-type MedStatus = "in corso" | "in attesa" | "da fare" | "proposto" | "facoltativo" | "da decidere";
+// ==== MEDICAL: medical data, OUTSIDE the DATA block. The build replaces it with data/happiness/medical.json. ====
+type MedLab = { name: string; value: string; unit: string; ref: string; status: "ok" | "borderline"; long?: boolean; bar?: { v: number; lo: number | null; hi: number | null; min: number; max: number } };
+type MedStatus = "in-progress" | "waiting" | "to-do" | "proposed" | "optional" | "undecided";
 type MedCheck = { title: string; sub: string; due: string | null; dueText: string; status: MedStatus };
 type HairDay = { p?: "am" | "pm" };
-type HairTab = "oggi" | "terapia" | "foto" | "visite";
+type HairTab = "today" | "terapia" | "foto" | "visite";
 type HairSlot = { key: string; label: string; file: string | null };
-type HairSet = { date: string; label: string; source: "clinica" | "casa"; note: string; slots: HairSlot[] };
+type HairSet = { date: string; label: string; source: "clinic" | "casa"; note: string; slots: HairSlot[] };
 type Hair = { updated: string; restart: string; headline: string; clinicWords: string; plain: string; doctor: string; clinic: string;
   therapy: { key: string; name: string; kind?: string; dose?: string; when?: string; slots: string[]; since?: string; prescriber?: string; before?: string; status: string }[];
   supply: { name: string; detail: string; last: string | null; lastText: string; next: string | null; nextText: string }[];
@@ -1183,14 +1183,14 @@ type Pills = { updated: string; rule: string; moments: PillMoment[];
   creatine?: { dose: string; from: string; points: string[] } | null;
   stock?: { name: string; count: number; countDate: string; perDay: number; note: string; reminder: string | null; reminderText: string } | null;
   hold: { name: string; why: string }[]; optional?: { name: string; dose: string; note: string }[]; doctor: string[];
-  // day-by-day log (data/happiness/medico.json pills.log): append-only, the last row of a day wins
+  // day-by-day log (data/happiness/medical.json pills.log): append-only, the last row of a day wins
   log?: PillLogRow[] };
-type PillLogRow = { date: string; status: "taken" | "missed" | "cleared"; slot?: "mattina" | "sera" | null; at?: string | null; by?: string; note?: string };
+type PillLogRow = { date: string; status: "taken" | "missed" | "cleared"; slot?: "morning" | "evening" | null; at?: string | null; by?: string; note?: string };
 type FamGroup = { key: string; label: string; who: string; side: string; items: { name: string; age: string | null; year: string | null; note: string; source: string }[] };
 type FamilyHistory = { updated: string; source: string; groups: FamGroup[]; timeline: { date: string; label: string; who: string; text: string }[]; undated?: string[];
   forOwner?: { why: string; what: string; when: string }[]; open?: string[] };
 type Medical = { updated: string; lab: { name: string; site: string; date: string; reports: number; outOfRange: number }; nextLabs: string; groups: { title: string; items: MedLab[] }[]; watch: string; checks: MedCheck[]; meds: { name: string; dose: string }[]; visits: { date: string; title: string }[]; family: string; hair?: Hair; pills?: Pills; familyHistory?: FamilyHistory };
-const MEDICO: Medical = {
+const MEDICAL: Medical = {
   updated: "2030-01-14",
   lab: {
     name: "Sample lab",
@@ -1261,14 +1261,14 @@ const MEDICO: Medical = {
       sub: "One line for each check-up to do",
       due: "2030-02-13",
       dueText: "within a month",
-      status: "da fare"
+      status: "to-do"
     },
     {
       title: "Dentist (sample)",
       sub: "Once a year",
       due: null,
       dueText: "every year",
-      status: "proposto"
+      status: "proposed"
     }
   ],
   meds: [],
@@ -1276,8 +1276,8 @@ const MEDICO: Medical = {
   family: "Sample: no family history entered."
 };
 
-type Tab = "home" | "sonno" | "recupero" | "sforzo" | "biologia" | "nutrizione" | "altro" | "fitness";
-type DialId = "sonno" | "recupero" | "sforzo";
+type Tab = "home" | "sleep" | "recovery" | "strain" | "biologia" | "nutrition" | "altro" | "fitness";
+type DialId = "sleep" | "recovery" | "strain";
 type Screen = { kind: "dial"; id: DialId } | { kind: "act"; key: string } | { kind: "meal"; key: string } | { kind: "bio" } | { kind: "coach" } | { kind: "match"; key: string } | { kind: "hr" } | { kind: "hair" } | { kind: "pills" } | { kind: "fam" } | { kind: "checks" } | { kind: "labs" } | { kind: "visits" } | null;
 type Sort = "ora" | "kcal" | "protein";
 type MKey = "carbs" | "fat" | "sugar" | "fibre" | "salt";
@@ -1445,7 +1445,7 @@ const bioModel = (win: Day[], bio: BioAge | null, today: string, wearOnly = fals
     const yy = Math.round(clamp(y(v) * Math.min(1, n / 7), -1, 1) * 4) / 4;
     F.push({ name, value: value(), years: yy, why: yy <= 0 ? good : bad });
   };
-  // sonno
+  // sleep
   const cs = avg(nights.map((x: Day) => sleepParts(x, ctx ?? win).reg));
   const csDev = avg(nights.map((x: Day) => sleepParts(x, ctx ?? win).regDev));
   add("Sleep consistency", cs, () => (csDev === null ? "—" : `times: ${Math.round(csDev)} min of variation on average`), (n) => (n >= 80 ? -1 : n >= 65 ? 0 : n >= 50 ? 0.75 : 1.5), "You go to bed and wake up at similar times.", "Bed and wake times that vary a lot: your circadian rhythm suffers.");
@@ -1482,7 +1482,7 @@ const bioModel = (win: Day[], bio: BioAge | null, today: string, wearOnly = fals
     return g + sum(F.filter((f) => !inG.has(f.name)).map((f) => f.years));
   };
   if (wearOnly) return { factors: F, delta: total() };
-  const done = win.flatMap((x: Day) => x.workouts.filter((w: Workout) => w.status === "fatto"));
+  const done = win.flatMap((x: Day) => x.workouts.filter((w: Workout) => w.status === "done"));
   const hiN = done.map((w: Workout) => w.minAbove140).filter(isNum);
   const hi = hiN.length ? sum(hiN) / weeks : null;
   add("High-intensity minutes", hi, () => `${Math.round(hi ?? 0)} min a week`, (n) => (n >= 30 ? -0.5 : n >= 10 ? 0 : 0.5), "You have high-intensity work every week.", "Little intense work: a hard match or a few sprints a week are enough.");
@@ -1505,15 +1505,15 @@ const bioModel = (win: Day[], bio: BioAge | null, today: string, wearOnly = fals
   F.push(isNum(bf) ? { name: "Lean mass", value: `fat ${fmt(bf, "%")}`, years: bf < 15 ? -1 : bf < 20 ? 0 : bf < 25 ? 0.75 : 1.5, why: "Body composition." } : { name: "Lean mass", value: "to measure", years: null, why: "A bioimpedance scale or a DEXA scan measures it." });
   return { factors: F, delta: total() };
 };
-const cardioMin = (x: Day): number => sum(x.workouts.filter((w: Workout) => w.status === "fatto" && isNum(w.avgHr) && w.avgHr >= 120).map((w: Workout) => w.durationMin));
+const cardioMin = (x: Day): number => sum(x.workouts.filter((w: Workout) => w.status === "done" && isNum(w.avgHr) && w.avgHr >= 120).map((w: Workout) => w.durationMin));
 const strainOf = (load: number): number => Math.round(21 * (1 - Math.exp(-load / 1500)) * 10) / 10;
 // a session's kcal include the basal metabolism of those minutes: only the active part counts for effort,
 // so the day's effort is never lower than that of one of its sessions
 const BASAL_MIN = (() => { const v = nums(DATA.days.filter((y: Day) => y.date !== DATA.today && !y.incomplete).map((y: Day) => y.basalKcal)); return (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 1900) / 1440; })();
-const actActive = (w: Workout): number => (w.status === "fatto" && isNum(w.kcal) ? Math.max(0, w.kcal - (isNum(w.durationMin) ? w.durationMin * BASAL_MIN : 0)) : 0);
+const actActive = (w: Workout): number => (w.status === "done" && isNum(w.kcal) ? Math.max(0, w.kcal - (isNum(w.durationMin) ? w.durationMin * BASAL_MIN : 0)) : 0);
 const strainScore = (x: Day): number | null => (isNum(x.activeKcal) ? strainOf(Math.max(x.activeKcal, sum(x.workouts.map(actActive))) + 5 * cardioMin(x)) : null);
 const actLoad = (w: Workout): number | null => {
-  if (w.status !== "fatto") return null;
+  if (w.status !== "done") return null;
   const k = actActive(w), c = isNum(w.avgHr) && w.avgHr >= 120 && isNum(w.durationMin) ? 5 * w.durationMin : 0;
   return k + c > 0 ? k + c : null;
 };
@@ -1533,7 +1533,7 @@ const recoveryOf = (x: Day, sl: number | null): number | null => {
 const doneOf = (u: { date: string; time: string; name: string; kind?: string | null }): Workout | null => {
   const sport = (k: string | null | undefined, n: string) => /padel|tennis|beach|torneo|tournament|partita|match/i.test(`${k ?? ""} ${n}`);
   const s0 = toMin(u.time);
-  return (dayOf(u.date)?.workouts ?? []).find((w: Workout) => w.status === "fatto" && (w.name === u.name || (!!u.kind && kindOf(w) === u.kind) || (sport(u.kind, u.name) && sport(kindOf(w), w.name)) || (s0 !== null && /\d/.test(u.time) && toMin(w.time) !== null && Math.abs((toMin(w.time) as number) - s0) <= 45))) ?? null;
+  return (dayOf(u.date)?.workouts ?? []).find((w: Workout) => w.status === "done" && (w.name === u.name || (!!u.kind && kindOf(w) === u.kind) || (sport(u.kind, u.name) && sport(kindOf(w), w.name)) || (s0 !== null && /\d/.test(u.time) && toMin(w.time) !== null && Math.abs((toMin(w.time) as number) - s0) <= 45))) ?? null;
 };
 
 // ---------- biological age: animated organic blob (2D canvas) ----------
@@ -1711,7 +1711,7 @@ export default function App() {
   const others = (x: Day) => days.filter((y: Day) => y.date !== x.date);
   const baseOf = (x: Day, f: (y: Day) => number | null | undefined, cumulative = false): number | null =>
     avg(others(x).filter((y: Day) => !cumulative || (y.date !== DATA.today && !y.incomplete)).map(f));
-  const recScore = (x: Day): number | null => recoveryOf(x, sonnoOf(x));
+  const recScore = (x: Day): number | null => recoveryOf(x, sleepOf(x));
   const trendOf = (v: number | null | undefined, b: number | null | undefined, higherBetter: boolean | null, tol = 0.03): Trend | null => {
     if (!isNum(v) || !isNum(b) || b === 0) return null;
     const r = (v - b) / Math.abs(b);
@@ -1932,11 +1932,11 @@ export default function App() {
   const spH = (y: Day) => sleepParts(y, H30);
   // SLEEP: one number everywhere (ring, Recovery, charts, Life App) = the night including accumulated debt
   const debtOf = (date: string): number | null => sleepDebtOn(date, H30);
-  const sonnoOf = (x: Day): number | null => { const s = sleepScore(x); if (s === null) return null; const db = debtOf(x.date); return db === null ? s : Math.round(s * 0.7 + clamp(100 - (db / 60) * 20, 10, 100) * 0.3); };
-  const dSn = sonnoOf(d);
+  const sleepOf = (x: Day): number | null => { const s = sleepScore(x); if (s === null) return null; const db = debtOf(x.date); return db === null ? s : Math.round(s * 0.7 + clamp(100 - (db / 60) * 20, 10, 100) * 0.3); };
+  const dSn = sleepOf(d);
   const dRec = recScore(d);
   const bHrv = norm(d, (y: Day) => y.hrvMs), bRhr = norm(d, (y: Day) => y.rhr), bSleep = norm(d, (y: Day) => y.sleepMin);
-  const bSlScore = norm(d, sonnoOf);
+  const bSlScore = norm(d, sleepOf);
   const bSteps = norm(d, (y: Day) => y.steps, true), bAct = norm(d, (y: Day) => y.activeKcal, true);
   const bEat = baseOf(d, (y: Day) => y.eatenKcal, true), bProt = baseOf(d, (y: Day) => y.proteinG, true);
   const bCardio = baseOf(d, (y: Day) => cardioMin(y), true);
@@ -2066,7 +2066,7 @@ export default function App() {
   );
   const actRows = (x: Day, withDate = false) => x.workouts.map((w: Workout, i: number) => {
     const s = actStrain(w), k = kindOf(w);
-    const sub = [withDate ? shortDay(x.date) : "", w.time, isNum(w.durationMin) ? `${w.durationMin} min` : "", isNum(w.avgHr) ? `FC ${w.avgHr}` : "", w.status === "pianificato" ? "pianificato" : ""].filter(Boolean).join(" · ");
+    const sub = [withDate ? shortDay(x.date) : "", w.time, isNum(w.durationMin) ? `${w.durationMin} min` : "", isNum(w.avgHr) ? `FC ${w.avgHr}` : "", w.status === "planned" ? "planned" : ""].filter(Boolean).join(" · ");
     return listRow(`${x.date}w${i}`, s !== null ? box(fmt(s), KIND_NAME[k] ?? "", K.strain) : box("—", KIND_NAME[k] ?? "", K.strain, false), w.name, sub, () => open({ kind: "act", key: `${x.date}w${i}` }), i === x.workouts.length - 1);
   });
   const mealRows = (x: Day) => x.meals.map((m: Meal, i: number) =>
@@ -2085,7 +2085,7 @@ export default function App() {
   ))) : null;
 
   // ---------- header: avatar · date picker · last update ----------
-  const activeDays = days.filter((x: Day) => x.workouts.some((w: Workout) => w.status === "fatto")).length;
+  const activeDays = days.filter((x: Day) => x.workouts.some((w: Workout) => w.status === "done")).length;
   const arrowBtn = (dir: -1 | 1) => {
     const dis = dir < 0 ? selIdx <= 0 : selIdx >= days.length - 1;
     return <button onClick={() => shift(dir)} disabled={dis} style={{ ...btn, width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", opacity: dis ? 0.3 : 1 }}>{ic(dir < 0 ? "left" : "right", K.t1, 18, 2.2)}</button>;
@@ -2131,9 +2131,9 @@ export default function App() {
 
   // ---------- quadranti ----------
   const dialMeta: Record<DialId, { name: string; v: number | null; frac: number; color: string; unit: string }> = {
-    sonno: { name: "Sleep", v: dSn, frac: (dSn ?? 0) / 100, color: K.sleep, unit: "" },
-    recupero: { name: "Recovery", v: dRec, frac: (dRec ?? 0) / 100, color: recColor(dRec), unit: "%" },
-    sforzo: { name: "Effort", v: dStr, frac: (dStr ?? 0) / 21, color: K.strain, unit: "" },
+    sleep: { name: "Sleep", v: dSn, frac: (dSn ?? 0) / 100, color: K.sleep, unit: "" },
+    recovery: { name: "Recovery", v: dRec, frac: (dRec ?? 0) / 100, color: recColor(dRec), unit: "%" },
+    strain: { name: "Effort", v: dStr, frac: (dStr ?? 0) / 21, color: K.strain, unit: "" },
   };
   const smallDial = (id: DialId) => {
     const m = dialMeta[id];
@@ -2147,15 +2147,15 @@ export default function App() {
 
   // ---------- key stats ----------
   const keyStats: Contrib[] = [
-    { icon: "heart", label: "HRV", value: fmt(d.hrvMs, " ms"), trend: trendOf(d.hrvMs, bHrv, true), onClick: () => open({ kind: "dial", id: "recupero" }) },
-    { icon: "pulse", label: "Resting HR", value: fmt(d.rhr, " bpm"), trend: trendOf(d.rhr, bRhr, false), onClick: () => open({ kind: "dial", id: "recupero" }) },
-    { icon: "moon", label: "Hours of sleep", value: hm(d.sleepMin), trend: trendOf(d.sleepMin, bSleep, true), onClick: () => open({ kind: "dial", id: "sonno" }) },
-    { icon: "bed", label: "Deep + REM", value: hm(restorative(d)), trend: trendOf(restorative(d), norm(d, restorative), true), onClick: () => open({ kind: "dial", id: "sonno" }) },
-    { icon: "steps", label: "Steps", value: fmt(d.steps), trend: trendOf(d.steps, bSteps, true), onClick: () => open({ kind: "dial", id: "sforzo" }) },
-    { icon: "flame", label: "Active calories", value: fmt(d.activeKcal), trend: trendOf(d.activeKcal, bAct, true), onClick: () => open({ kind: "dial", id: "sforzo" }) },
-    { icon: "food", label: "Calories eaten", value: fmt(d.eatenKcal), trend: trendOf(d.eatenKcal, bEat, null), onClick: () => goTab("nutrizione") },
-    { icon: "food", label: "Protein", value: fmt(d.proteinG, " g"), trend: trendOf(d.proteinG, bProt, true), onClick: () => goTab("nutrizione") },
-    { icon: "flame", label: live ? "Kcal balance so far" : "Kcal balance", value: signed(bal(d)), trend: null, onClick: () => goTab("nutrizione") },
+    { icon: "heart", label: "HRV", value: fmt(d.hrvMs, " ms"), trend: trendOf(d.hrvMs, bHrv, true), onClick: () => open({ kind: "dial", id: "recovery" }) },
+    { icon: "pulse", label: "Resting HR", value: fmt(d.rhr, " bpm"), trend: trendOf(d.rhr, bRhr, false), onClick: () => open({ kind: "dial", id: "recovery" }) },
+    { icon: "moon", label: "Hours of sleep", value: hm(d.sleepMin), trend: trendOf(d.sleepMin, bSleep, true), onClick: () => open({ kind: "dial", id: "sleep" }) },
+    { icon: "bed", label: "Deep + REM", value: hm(restorative(d)), trend: trendOf(restorative(d), norm(d, restorative), true), onClick: () => open({ kind: "dial", id: "sleep" }) },
+    { icon: "steps", label: "Steps", value: fmt(d.steps), trend: trendOf(d.steps, bSteps, true), onClick: () => open({ kind: "dial", id: "strain" }) },
+    { icon: "flame", label: "Active calories", value: fmt(d.activeKcal), trend: trendOf(d.activeKcal, bAct, true), onClick: () => open({ kind: "dial", id: "strain" }) },
+    { icon: "food", label: "Calories eaten", value: fmt(d.eatenKcal), trend: trendOf(d.eatenKcal, bEat, null), onClick: () => goTab("nutrition") },
+    { icon: "food", label: "Protein", value: fmt(d.proteinG, " g"), trend: trendOf(d.proteinG, bProt, true), onClick: () => goTab("nutrition") },
+    { icon: "flame", label: live ? "Kcal balance so far" : "Kcal balance", value: signed(bal(d)), trend: null, onClick: () => goTab("nutrition") },
   ];
 
   // health monitor: how many metrics are within your normal
@@ -2245,7 +2245,7 @@ export default function App() {
   const plansOn = (date: string, all = false): Plan[] => {
     const out: Plan[] = [];
     (DATA.upcoming ?? []).filter((u: Upcoming) => u.date === date && (all || !doneOf(u))).forEach((u: Upcoming) => out.push({ date, time: u.time, name: u.name, kind: u.kind ?? null, detail: u.detail ?? null, partners: u.partners ?? null }));
-    (dayOf(date)?.workouts ?? []).filter((w: Workout) => w.status === "pianificato").forEach((w: Workout) => {
+    (dayOf(date)?.workouts ?? []).filter((w: Workout) => w.status === "planned").forEach((w: Workout) => {
       if (!out.some((o) => o.name === w.name || (o.time === w.time && isMatch(o.kind, o.name) === isMatch(kindOf(w), w.name)))) out.push({ date, time: w.time, name: w.name, kind: kindOf(w), detail: w.detail ?? null, partners: w.partners ?? null });
     });
     return out.sort((a, b) => (toMin(a.time) ?? 1440) - (toMin(b.time) ?? 1440));
@@ -2279,7 +2279,7 @@ export default function App() {
   const eve = eveNight && daysBetween(DATA.today, eveNight) <= 2 ? planFor(eveNight) : null;
   const eveLeft = eve && eveNight ? eve.bedBy - (now.date === eveNight ? now.min : now.min - 1440) : 0;
   const stanotteCard = eve ? (
-    <button onClick={() => open({ kind: "dial", id: "sonno" })} style={{ ...btn, borderRadius: 16, padding: 1, background: `linear-gradient(135deg, ${K.inA}, ${K.inB})` }}>
+    <button onClick={() => open({ kind: "dial", id: "sleep" })} style={{ ...btn, borderRadius: 16, padding: 1, background: `linear-gradient(135deg, ${K.inA}, ${K.inB})` }}>
       <div style={{ ...st(10), borderRadius: 15, padding: 16, background: K.mid }}>
         <div style={{ ...row, justifyContent: "space-between" }}>
           <span style={{ ...row, gap: 8 }}>{ic("moon", K.sleep, 18)}<span style={capLbl(12)}>Tonight</span></span>
@@ -2299,7 +2299,7 @@ export default function App() {
   const lnTarget = lastNight ? nightTarget(lastNight) : null, lnBed = lastNight ? bedRel(lastNight.bedtime) : null;
   const lnOk = lnTarget !== null && lnBed !== null && lnBed <= lnTarget + 30;
   const morningCard = !eveNight && now.date === DATA.today && lastNight && lastNight.date === DATA.today && now.min < 960 && lnTarget !== null && lnBed !== null ? (
-    <button onClick={() => open({ kind: "dial", id: "sonno" })} style={{ ...btn, ...card, ...row, padding: "14px 16px" }}>
+    <button onClick={() => open({ kind: "dial", id: "sleep" })} style={{ ...btn, ...card, ...row, padding: "14px 16px" }}>
       {sqBadge(ic(lnOk ? "check" : "moon", lnOk ? K.up : K.sleep, 14, 2.4), lnOk ? K.up : K.sleep)}
       <div style={{ ...st(2), flex: 1 }}>
         <span style={{ fontSize: 15, fontWeight: 600, color: K.t1 }}>{`In bed at ${clock(lnBed)}, goal ${clock(lnTarget)}`}</span>
@@ -2335,7 +2335,7 @@ export default function App() {
     </div>
   ) : null;
   const homeProtein = pPlan && d.meals.length ? (
-    <button onClick={() => goTab("nutrizione")} style={{ ...btn, ...card, ...row, padding: "14px 16px" }}>
+    <button onClick={() => goTab("nutrition")} style={{ ...btn, ...card, ...row, padding: "14px 16px" }}>
       {sqBadge(ic("food", K.violet, 14, 2.2), K.violet)}
       <div style={{ ...st(2), flex: 1 }}>
         <span style={{ fontSize: 15, fontWeight: 600, color: K.t1 }}>{`Missing ${Math.round(pPlan.gap)} g of protein`}</span>
@@ -2358,11 +2358,11 @@ export default function App() {
     return kind === "tennis" || /tennis/i.test(name) ? "tennis" : null;
   };
   const isGoalSport = (kind: string | null | undefined, name: string) => { const k = sportKindOf(kind, name); return k !== null && sportKinds.includes(k); };
-  const gymDone = (date: string) => (dayOf(date)?.workouts ?? []).filter((w: Workout) => w.status === "fatto" && isGym(kindOf(w))).length;
+  const gymDone = (date: string) => (dayOf(date)?.workouts ?? []).filter((w: Workout) => w.status === "done" && isGym(kindOf(w))).length;
   const gymPlanned = (date: string) => plansOn(date).filter((p) => isGym(p.kind) && !isMatch(p.kind, p.name)).length;
-  const sportDone = (date: string) => (dayOf(date)?.workouts ?? []).filter((w: Workout) => w.status === "fatto" && isGoalSport(kindOf(w), w.name)).length;
+  const sportDone = (date: string) => (dayOf(date)?.workouts ?? []).filter((w: Workout) => w.status === "done" && isGoalSport(kindOf(w), w.name)).length;
   const sportPlanned = (date: string) => (sportDone(date) ? 0 : plansOn(date).filter((p) => isGoalSport(p.kind, p.name)).length);
-  const sportOn = (date: string) => matchesOn(date).length > 0 || (dayOf(date)?.workouts ?? []).some((w: Workout) => w.status === "fatto" && ["padel", "tennis", "sport", "beach"].includes(kindOf(w)));
+  const sportOn = (date: string) => matchesOn(date).length > 0 || (dayOf(date)?.workouts ?? []).some((w: Workout) => w.status === "done" && ["padel", "tennis", "sport", "beach"].includes(kindOf(w)));
   const gymWeek = sum(weekDates.map(gymDone)), gymPend = sum(weekDates.filter((x) => x >= DATA.today).map(gymPlanned));
   const sportWeek = sum(weekDates.map(sportDone)), sportPend = sum(weekDates.filter((x) => x >= DATA.today).map(sportPlanned));
   const gymGoal = isNum(DATA.gymWeeklyGoal) && DATA.gymWeeklyGoal > 0 ? DATA.gymWeeklyGoal : null;
@@ -2371,7 +2371,7 @@ export default function App() {
   const effortTip = (() => {
     if (dRec === null || d.date !== DATA.today || !strainTarget) return null;
     const T = DATA.today, tmr = addDays(T, 1), hi = dRec >= 67, mid = dRec >= 34;
-    const todayP = plansOn(T), doneT = (dayOf(T)?.workouts ?? []).filter((w: Workout) => w.status === "fatto");
+    const todayP = plansOn(T), doneT = (dayOf(T)?.workouts ?? []).filter((w: Workout) => w.status === "done");
     const gymToday = todayP.some((p) => isGym(p.kind) && !isMatch(p.kind, p.name)) || doneT.some((w: Workout) => isGym(kindOf(w)));
     const sportT = todayP.find((p) => isGoalSport(p.kind, p.name) || isMatch(p.kind, p.name));
     const matchTmr = matchesOn(tmr)[0] ?? null;
@@ -2416,7 +2416,7 @@ export default function App() {
       const free = ahead.filter((x) => !matchesOn(x).length);
       const good = free.find((x) => !matchesOn(addDays(x, -1)).length) ?? free[0];
       const pre = need !== null ? `${need === 1 ? "1 session to go" : `${need} sessions to go`} of gym: ` : "";
-      if (todayOk) out.push(`${pre}${tRec !== null ? `recupero ${tRec}%, ` : ""}today is a good day, if you feel like it.`);
+      if (todayOk) out.push(`${pre}${tRec !== null ? `recovery ${tRec}%, ` : ""}today is a good day, if you feel like it.`);
       else if (planned) out.push(`${pre}the next one scheduled is ${dayWord(planned)}.`);
       else if (good) out.push(`${pre}the next good day is ${dayWord(good)}.`);
       else out.push(need !== null ? "The week is almost over: start again calmly on Monday." : "A week full of matches: the gym can wait.");
@@ -2486,7 +2486,7 @@ export default function App() {
     );
   };
   const homeGoals = gymGoal !== null || sportGoal !== null ? (
-    <button onClick={() => goTab("sforzo")} style={{ ...btn, ...card, ...row, padding: "12px 16px", gap: 10 }}>
+    <button onClick={() => goTab("strain")} style={{ ...btn, ...card, ...row, padding: "12px 16px", gap: 10 }}>
       <span style={{ ...caps, fontSize: 11, color: K.t1, flex: "0 0 auto", marginRight: 6 }}>Week goals</span>
       {goalChip("dumbbell", "Gym", gymWeek, gymGoal, K.strain)}
       {goalChip("ball", sportLabel, sportWeek, sportGoal, K.teal)}
@@ -2496,7 +2496,7 @@ export default function App() {
 
   // =================== FITNESS (the coach's view) ===================
   // DATA.coach (if present) wins over the verdict written from the data
-  const fitWeek = weekDates.flatMap((x) => (dayOf(x)?.workouts ?? []).map((w: Workout, i: number) => ({ w, date: x, key: `${x}w${i}` }))).filter((e) => e.w.status === "fatto");
+  const fitWeek = weekDates.flatMap((x) => (dayOf(x)?.workouts ?? []).map((w: Workout, i: number) => ({ w, date: x, key: `${x}w${i}` }))).filter((e) => e.w.status === "done");
   const fitMin = sum(fitWeek.map((e) => e.w.durationMin)), fitKcal = sum(fitWeek.map((e) => e.w.kcal));
   const fitRec = tDay ? recScore(tDay) : null, fitSleep = tDay ? sleepScore(tDay) : null;
   const fitTomorrow = matchesOn(addDays(DATA.today, 1))[0] ?? null;
@@ -2508,7 +2508,7 @@ export default function App() {
   })();
   const autoVerdict = [
     gymGoal !== null ? `Gym ${gymWeek} of ${gymGoal}${sportGoal !== null ? `, ${sportLabel.toLowerCase()} ${sportWeek} of ${sportGoal}` : ""}${goalsMet ? ": goals met." : "."}` : `${fitWeek.length} workouts this week.`,
-    tDay && sonnoOf(tDay) !== null ? `Sleep ${sonnoOf(tDay)}${fitRec !== null ? `, recovery at ${fitRec}%` : ""}.` : "",
+    tDay && sleepOf(tDay) !== null ? `Sleep ${sleepOf(tDay)}${fitRec !== null ? `, recovery at ${fitRec}%` : ""}.` : "",
     fitTomorrow ? `Tomorrow ${fitTomorrow.name}${fitTomorrow.time ? ` at ${fitTomorrow.time.slice(0, 5)}` : ""}: an early night tonight.` : "",
   ].filter(Boolean).join(" ");
   const C = DATA.coach ?? null;
@@ -2608,7 +2608,7 @@ export default function App() {
       <div style={{ ...card, ...st(12) }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0,1fr))", gap: 4, alignItems: "end" }}>
           {fitDays.map((x: Day) => {
-            const s = strainScore(x), r = recScore(x), sl = sonnoOf(x), isT = x.date === DATA.today;
+            const s = strainScore(x), r = recScore(x), sl = sleepOf(x), isT = x.date === DATA.today;
             return (
               <div key={x.date} style={{ ...st(6), alignItems: "center" }}>
                 <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 84 }}>
@@ -2663,7 +2663,7 @@ export default function App() {
   const matchRange = (p: Plan) => { const m = /(\d{1,2})[:.](\d{2})\D+(\d{1,2})[:.](\d{2})/.exec(p.time), s = /\d/.test(p.time) ? toMin(p.time) : null; return { s, e: m ? Number(m[3]) * 60 + Number(m[4]) : s !== null ? s + 90 : null }; };
   const sportKey = (p: Plan) => (p.kind === "padel" || p.kind === "tennis" || p.kind === "beach" ? p.kind : /tennis/i.test(p.name) ? "tennis" : /beach/i.test(p.name) ? "beach" : "padel");
   const sameSport = (p: Plan, w: Workout) => { const k = sportKey(p); return kindOf(w) === k || new RegExp(k, "i").test(w.name); };
-  const matchDone = (p: Plan): Workout | null => (dayOf(p.date)?.workouts ?? []).find((w: Workout) => w.status === "fatto" && (sameSport(p, w) || kindOf(w) === "sport")) ?? null;
+  const matchDone = (p: Plan): Workout | null => (dayOf(p.date)?.workouts ?? []).find((w: Workout) => w.status === "done" && (sameSport(p, w) || kindOf(w) === "sport")) ?? null;
   const todayMatch = live ? matchesOn(now.date)[0] ?? null : null;
   const matchCard = todayMatch ? (() => {
     const r = matchRange(todayMatch), done = matchDone(todayMatch), s = done ? actStrain(done) : null, after = (r.e !== null && now.min >= r.e) || done !== null;
@@ -2684,7 +2684,7 @@ export default function App() {
     if (!p) return <div style={st(14)}>{backBar("Match day")}<span style={{ ...lbl, textAlign: "center" }}>No matches scheduled.</span></div>;
     const r = matchRange(p), s0 = r.s ?? 600, e0 = r.e ?? s0 + 90, pd = parts(p.date);
     const done = matchDone(p), ds = done ? actStrain(done) : null;
-    const prev = chronoW.filter((e) => e.date < p.date && e.w.status === "fatto" && sameSport(p, e.w)).reverse();
+    const prev = chronoW.filter((e) => e.date < p.date && e.w.status === "done" && sameSport(p, e.w)).reverse();
     const prevS = nums(prev.map((e) => actStrain(e.w))), prevAvg = avg(prevS);
     const left = p.date === now.date && now.min < s0 ? s0 - now.min : null;
     const post = proteinPlan(PT - 35);
@@ -2871,7 +2871,7 @@ export default function App() {
   const homeTwins = (
     <div style={two}>
       {twin("Health monitor", "Health monitor at a glance", () => goTab("biologia"), monitor.length ? `${monOk}/${monitor.length}` : "—", monitor.length ? (monAll ? K.up : K.warn) : K.t3, monitor.length ? "in range" : "coming", monitor.length ? (monAll ? "night signals" : `${monOff.length} to watch`) : "readings needed")}
-      {twin("Resting heart rate", "Resting heart rate", () => goTab("recupero"), isNum(d.rhr) ? String(Math.round(d.rhr)) : "—", K.t1, "bpm", `${hrBand ? `normal ${Math.round(hrBand.lo)}–${Math.round(hrBand.hi)} · ` : hrNorm !== null ? `norma ${Math.round(hrNorm)} · ` : ""}${isNum(d.hrvMs) ? `HRV ${Math.round(d.hrvMs)}` : "HRV —"}`)}
+      {twin("Resting heart rate", "Resting heart rate", () => goTab("recovery"), isNum(d.rhr) ? String(Math.round(d.rhr)) : "—", K.t1, "bpm", `${hrBand ? `normal ${Math.round(hrBand.lo)}–${Math.round(hrBand.hi)} · ` : hrNorm !== null ? `norma ${Math.round(hrNorm)} · ` : ""}${isNum(d.hrvMs) ? `HRV ${Math.round(d.hrvMs)}` : "HRV —"}`)}
     </div>
   );
   // =================== TODAY AT A GLANCE: the first thing you see in Body ===================
@@ -2932,7 +2932,7 @@ export default function App() {
       </div>
     </div>
   );
-  const doneOfDay = (x: Day) => x.workouts.map((w: Workout, i: number) => ({ w, i })).filter((e) => e.w.status === "fatto");
+  const doneOfDay = (x: Day) => x.workouts.map((w: Workout, i: number) => ({ w, i })).filter((e) => e.w.status === "done");
   const workoutRows = (x: Day, effort: boolean) => {
     const dn = doneOfDay(x), pl = x.date === DATA.today ? plansOn(x.date) : [];
     if (!dn.length && !pl.length) return null;
@@ -2975,7 +2975,7 @@ export default function App() {
   const home = (
     <div style={st(14)}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 4, justifyItems: "center", padding: "10px 0 2px" }}>
-        {smallDial("sonno")}{smallDial("recupero")}{smallDial("sforzo")}
+        {smallDial("sleep")}{smallDial("recovery")}{smallDial("strain")}
       </div>
       {todayHero}
       {live && todayMatch && !matchDone(todayMatch) ? matchCard : null}
@@ -3009,9 +3009,9 @@ export default function App() {
 
   // =================== DIAL DETAILS ===================
   const formula: Record<DialId, { f: string; v: string }> = {
-    sonno: { f: "Sleep (WHOOP style) = Sufficiency^0.6 × Quality^0.4. Sufficiency = (hours slept / need)^2.5: the need is 8 hours + the previous day's effort (max +30 min) + the debt of the previous 3 nights (max +45 min) − naps. Quality = Regularity 40% (bed and wake times vs the previous 4 nights, and a very late bedtime counts), Restorative sleep 35% (deep vs 17%, REM vs 22%), Efficiency 25% (sleep over time in bed, wake-ups). If a value is missing, the others are reweighted. Optimal ≥ 85, enough 70–84, poor < 70.", v: isNum(d.sleepMin) ? `${hm(d.sleepMin)} slept · deep ${hm(d.deepMin)} · REM ${hm(d.remMin)}` : "Night not synced yet: score not available." },
-    recupero: { f: "Recovery = 50% HRV vs your average of the other days (±20% = 0–100) + 25% resting HR vs the average (−10% = 100, +10% = 0) + 25% sleep score. Green 67–99, yellow 34–66, red 1–33.", v: `HRV ${fmt(d.hrvMs, " ms")} (average ${fmt(bHrv)}) · resting HR ${fmt(d.rhr, " bpm")} (average ${fmt(bRhr)}) · sleep ${dSl === null ? "—" : `${dSl}%`}${dRec === null ? " · missing data: not calculated" : ""}` },
-    sforzo: { f: "Effort = 21 × (1 − e^(−load/1500)), scale 0–21. Load = active kcal + 5 × minutes of sessions with average HR ≥ 120.", v: `${fmt(d.activeKcal)} active kcal · ${cardioMin(d)} min of session at HR ≥ 120 · load ${isNum(d.activeKcal) ? Math.round(d.activeKcal + 5 * cardioMin(d)).toLocaleString("en-US") : "—"}` },
+    sleep: { f: "Sleep (WHOOP style) = Sufficiency^0.6 × Quality^0.4. Sufficiency = (hours slept / need)^2.5: the need is 8 hours + the previous day's effort (max +30 min) + the debt of the previous 3 nights (max +45 min) − naps. Quality = Regularity 40% (bed and wake times vs the previous 4 nights, and a very late bedtime counts), Restorative sleep 35% (deep vs 17%, REM vs 22%), Efficiency 25% (sleep over time in bed, wake-ups). If a value is missing, the others are reweighted. Optimal ≥ 85, enough 70–84, poor < 70.", v: isNum(d.sleepMin) ? `${hm(d.sleepMin)} slept · deep ${hm(d.deepMin)} · REM ${hm(d.remMin)}` : "Night not synced yet: score not available." },
+    recovery: { f: "Recovery = 50% HRV vs your average of the other days (±20% = 0–100) + 25% resting HR vs the average (−10% = 100, +10% = 0) + 25% sleep score. Green 67–99, yellow 34–66, red 1–33.", v: `HRV ${fmt(d.hrvMs, " ms")} (average ${fmt(bHrv)}) · resting HR ${fmt(d.rhr, " bpm")} (average ${fmt(bRhr)}) · sleep ${dSl === null ? "—" : `${dSl}%`}${dRec === null ? " · missing data: not calculated" : ""}` },
+    strain: { f: "Effort = 21 × (1 − e^(−load/1500)), scale 0–21. Load = active kcal + 5 × minutes of sessions with average HR ≥ 120.", v: `${fmt(d.activeKcal)} active kcal · ${cardioMin(d)} min of session at HR ≥ 120 · load ${isNum(d.activeKcal) ? Math.round(d.activeKcal + 5 * cardioMin(d)).toLocaleString("en-US") : "—"}` },
   };
   const detailTop = (id: DialId, withBack: boolean) => {
     const m = dialMeta[id];
@@ -3031,17 +3031,17 @@ export default function App() {
           {ring(m.frac, m.color, 232, 14, (
             <>
               <span aria-label={`${m.name} value`} style={numStyle(72, m.v === null ? K.t3 : K.t1)}>{m.v === null ? "—" : m.v.toLocaleString("en-US")}{m.v !== null && m.unit ? <span style={{ fontSize: 34 }}>{m.unit}</span> : null}</span>
-              <span style={{ ...caps, fontSize: 13, color: K.t1, marginTop: 6 }}>{id === "sonno" ? "Sleep" : id === "sforzo" ? "Effort" : "Recovery"}</span>
-              {id === "sforzo" && m.v !== null ? <span style={{ ...lbl, marginTop: 4 }}>{`of 21${strainRange ? ` · goal ${strainRange[0]}–${strainRange[1]}` : ""}`}</span> : id === "sonno" && isNum(d.sleepMin) ? <span style={{ ...lbl, marginTop: 4 }}>{`${hm(d.sleepMin)} slept`}</span> : null}
+              <span style={{ ...caps, fontSize: 13, color: K.t1, marginTop: 6 }}>{id === "sleep" ? "Sleep" : id === "strain" ? "Effort" : "Recovery"}</span>
+              {id === "strain" && m.v !== null ? <span style={{ ...lbl, marginTop: 4 }}>{`of 21${strainRange ? ` · goal ${strainRange[0]}–${strainRange[1]}` : ""}`}</span> : id === "sleep" && isNum(d.sleepMin) ? <span style={{ ...lbl, marginTop: 4 }}>{`${hm(d.sleepMin)} slept`}</span> : null}
             </>
-          ), true, id === "sforzo" && strainRange ? [strainRange[0] / 21, strainRange[1] / 21] : null)}
+          ), true, id === "strain" && strainRange ? [strainRange[0] / 21, strainRange[1] / 21] : null)}
         </div>
       </>
     );
   };
   const weekTitle = (t: string) => <span style={{ ...capLbl(12), marginTop: 8 }}>{t}</span>;
 
-  // ---- SONNO ----
+  // ---- SLEEP ----
   const sleepDays = days.filter((x: Day) => isNum(x.sleepMin));
   const light = (x: Day) => (isNum(x.sleepMin) ? Math.max(0, x.sleepMin - (x.deepMin ?? 0) - (x.remMin ?? 0)) : null);
   const bedDev = (x: Day) => { const b = bedRel(x.bedtime); return b !== null && bedAvg !== null ? Math.abs(b - bedAvg) : null; };
@@ -3219,7 +3219,7 @@ export default function App() {
   const usualWake = (() => { const v = nums(prior(d).map((y: Day) => toMin(y.wakeTime))).sort((a, z) => a - z); return v.length >= 5 ? v[Math.floor(v.length / 2)] + 1440 : null; })();
   const sleepDetail = (withBack: boolean) => (
     <div style={st(14)}>
-      {detailTop("sonno", withBack)}
+      {detailTop("sleep", withBack)}
       {breakCard}
       {insight(<>{sleepInsight}{sleepWhy ? <span style={{ display: "block", marginTop: 8, fontSize: 13, lineHeight: "18px", color: K.t2 }}>{`${sleepWhy}.`}</span> : null}</>)}
       {d.date === DATA.today ? (
@@ -3272,7 +3272,7 @@ export default function App() {
         </div>
       ) : null}
       {weekTitle("Sleep · 7 days")}
-      <div style={card}>{weekBars(days.map((x: Day) => sonnoOf(x)), 100, () => K.sleep, (v) => `${Math.round(v)}`)}</div>
+      <div style={card}>{weekBars(days.map((x: Day) => sleepOf(x)), 100, () => K.sleep, (v) => `${Math.round(v)}`)}</div>
       {weekTitle("Hours slept vs need · 7 days")}
       {needChart}
       {weekTitle("Times: bed and wake")}
@@ -3306,7 +3306,7 @@ export default function App() {
     </div>
   );
 
-  // ---- RECUPERO ----
+  // ---- RECOVERY ----
   const recInsight = dRec === null
     ? "Recovery not available yet: HRV, resting HR or sleep for this day are missing."
     : (() => {
@@ -3314,7 +3314,7 @@ export default function App() {
       const h = w(d.hrvMs, bandOf(d, (y: Day) => y.hrvMs)), r = w(d.rhr, bandOf(d, (y: Day) => y.rhr));
       const a = h && r ? (h === r ? `HRV and resting HR ${h}` : `HRV ${h}, resting HR ${r}`) : h ? `HRV ${h}` : r ? `Resting HR ${r}` : "";
       const sl = dSn !== null && dSn < 34 ? ", held back by the short night" : "";
-      const tw = d.date === DATA.today && d.workouts.some((w: Workout) => w.status === "fatto");
+      const tw = d.date === DATA.today && d.workouts.some((w: Workout) => w.status === "done");
       return `${a ? `${a}: ` : ""}recovery ${dRec >= 67 ? "high" : dRec >= 34 ? "medium" : "low"}${sl}.${tw ? " This is last night's recovery: today's effort will weigh on tomorrow's." : ""}`;
     })();
   // 30 days up to the chosen day, with your normal band (average ± typical variation)
@@ -3374,7 +3374,7 @@ export default function App() {
   })();
   const recDetail = (withBack: boolean) => (
     <div style={st(14)}>
-      {detailTop("recupero", withBack)}
+      {detailTop("recovery", withBack)}
       {contribCard([
         { icon: "heart", label: "Heart rate variability", value: fmt(d.hrvMs), trend: trendOf(d.hrvMs, bHrv, true) },
         { icon: "pulse", label: "Resting HR", value: fmt(d.rhr), trend: trendOf(d.rhr, bRhr, false) },
@@ -3397,8 +3397,8 @@ export default function App() {
     </div>
   );
 
-  // ---- SFORZO ----
-  const doneW = chronoW.filter((e) => e.w.status === "fatto");
+  // ---- STRAIN ----
+  const doneW = chronoW.filter((e) => e.w.status === "done");
   type Zones = { fatBurn?: number | null; cardio?: number | null; peak?: number | null };
   const dayZones = (x: Day) => {
     const zs = x.workouts.map((w: Workout) => w.zoneMin).filter((z): z is Zones => !!z);
@@ -3430,7 +3430,7 @@ export default function App() {
   const ZC = [K.sleep, K.up, K.recMid, K.warn, K.recLo];
   const zEdges = ZD ? [0.5, 0.6, 0.7, 0.8, 0.9].map((f) => Math.round(ZD.rhr + f * (ZD.max - ZD.rhr))) : [];
   const zOf = (x: Day): number[] | null => {
-    const dz = ZD?.days?.[x.date] ?? null, ss = x.workouts.filter((w: Workout) => w.status === "fatto").map((w: Workout) => sessZones(x.date, w)).filter((q): q is number[] => !!q);
+    const dz = ZD?.days?.[x.date] ?? null, ss = x.workouts.filter((w: Workout) => w.status === "done").map((w: Workout) => sessZones(x.date, w)).filter((q): q is number[] => !!q);
     if (!ss.length) return dz;
     const sz = [0, 1, 2, 3, 4].map((i) => sum(ss.map((q) => q[i])));
     return dz ? dz.map((v, i) => Math.max(v, sz[i])) : sz;
@@ -3438,7 +3438,7 @@ export default function App() {
   const z13 = (x: Day): number | null => { const z = zOf(x); return z ? z[0] + z[1] + z[2] : null; };
   const z45 = (x: Day): number | null => { const z = zOf(x); return z ? z[3] + z[4] : null; };
   const zoneIdx = (bpm: number) => { for (let i = 4; i >= 0; i--) if (bpm >= zEdges[i]) return i; return -1; };
-  const forzaMin = (x: Day): number => sum(x.workouts.filter((w: Workout) => w.status === "fatto" && isGym(kindOf(w))).map((w: Workout) => w.durationMin));
+  const forzaMin = (x: Day): number => sum(x.workouts.filter((w: Workout) => w.status === "done" && isGym(kindOf(w))).map((w: Workout) => w.durationMin));
   const zoneCard = (zs: number[], title: string, ref: number[] | null, refText: string) => {
     const mx = Math.max(1, ...zs, ...(ref ?? []));
     return (
@@ -3464,7 +3464,7 @@ export default function App() {
     const fNorm = baseOf(d, forzaMin, true);
     return (
       <div style={st(14)}>
-        {detailTop("sforzo", withBack)}
+        {detailTop("strain", withBack)}
         {(() => {
           const dn = doneOfDay(d), kc = sum(dn.map((e) => e.w.kcal)), rows = workoutRows(d, true);
           return (
@@ -3529,7 +3529,7 @@ export default function App() {
     if (idx < 0) return backBar("Activities");
     const { w, date } = chronoW[idx];
     const k = kindOf(w), s = actStrain(w);
-    const prev = [...chronoW.slice(0, idx)].reverse().find((e) => kindOf(e.w) === k && e.w.status === "fatto");
+    const prev = [...chronoW.slice(0, idx)].reverse().find((e) => kindOf(e.w) === k && e.w.status === "done");
     const ps = prev ? actStrain(prev.w) : null;
     const z = w.zoneMin ?? null;
     const above = isNum(w.pctAbove140) ? `${w.pctAbove140}%${isNum(w.minAbove140) ? ` · ${w.minAbove140} min` : ""}` : isNum(w.minAbove140) ? `${w.minAbove140} min` : "—";
@@ -3542,7 +3542,7 @@ export default function App() {
         {backBar(KIND_NAME[k] ?? "Activities")}
         <div style={{ ...st(4), alignItems: "center", textAlign: "center" }}>
           <span style={{ fontSize: 20, lineHeight: "26px", fontWeight: 600, color: K.t1 }}>{w.name}</span>
-          <span style={lbl}>{dayTitle(date)} · {w.time}{w.partners ? ` · ${w.partners}` : ""}{w.status === "pianificato" ? " · planned" : ""}</span>
+          <span style={lbl}>{dayTitle(date)} · {w.time}{w.partners ? ` · ${w.partners}` : ""}{w.status === "planned" ? " · planned" : ""}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "center", padding: "6px 0" }}>
           {ring((s ?? 0) / 21, K.strain, 200, 12, <><span style={numStyle(60, s === null ? K.t3 : K.t1)}>{s === null ? "—" : s.toLocaleString("en-US")}</span><span style={{ ...caps, fontSize: 12, color: K.t1, marginTop: 4 }}>Activity effort</span></>, true)}
@@ -3561,7 +3561,7 @@ export default function App() {
           const hr = ser.split(" ").map(Number), ok = hr.filter((v) => v > 0);
           if (ok.length < 3) return null;
           const zm = [0, 1, 2, 3, 4].map((i) => hr.filter((v) => v > 0 && zoneIdx(v) === i).length);
-          const past = chronoW.slice(0, idx).filter((e) => kindOf(e.w) === k && e.w.status === "fatto").map((e) => ZD?.sessions?.[key(e)]).filter((s): s is string => !!s).map((s) => s.split(" ").map(Number));
+          const past = chronoW.slice(0, idx).filter((e) => kindOf(e.w) === k && e.w.status === "done").map((e) => ZD?.sessions?.[key(e)]).filter((s): s is string => !!s).map((s) => s.split(" ").map(Number));
           const ref = past.length ? [0, 1, 2, 3, 4].map((i) => Math.round(sum(past.map((p) => p.filter((v) => v > 0 && zoneIdx(v) === i).length)) / past.length)) : null;
           const W = 340, H = 140, pl = 28, pr = 6, pt = 8, pb = 18;
           const lo = Math.min(...ok) - 5, hi = Math.max(...ok) + 5;
@@ -3710,7 +3710,7 @@ export default function App() {
     </div>
   );
 
-  // =================== NUTRIZIONE ===================
+  // =================== NUTRITION ===================
   const mealDays = days.filter((x: Day) => x.meals.length > 0);
   const shown = allMeals
     .filter((e) => mealDay === "tutti" || e.date === mealDay)
@@ -3742,18 +3742,18 @@ export default function App() {
   const P = d.proteinG, cc = dayMacro(d, "carbs"), ff = dayMacro(d, "fat");
   const macroOk = isNum(P) && cc.v !== null && ff.v !== null;
   const macroTot = macroOk ? (P as number) * 4 + (cc.v as number) * 4 + (ff.v as number) * 9 : 0;
-  const nutRow = (label: string, k: MKey, ref: number, kind: "limite" | "obiettivo") => {
-    const r = dayMacro(d, k), over = r.v !== null && kind === "limite" && r.v > ref, good = r.v !== null && kind === "obiettivo" && r.v >= ref;
+  const nutRow = (label: string, k: MKey, ref: number, kind: "borderline" | "obiettivo") => {
+    const r = dayMacro(d, k), over = r.v !== null && kind === "borderline" && r.v > ref, good = r.v !== null && kind === "obiettivo" && r.v >= ref;
     return (
       <div key={label} style={st(6)}>
         <div style={{ ...row, justifyContent: "space-between" }}><span style={{ ...caps, fontSize: 12, color: K.t1 }}>{label}{r.partial ? " *" : ""}</span><span style={{ ...row, gap: 6 }}><span style={numStyle(17)}>{fmt(r.v, " g")}</span><span style={lbl}>/ {kind} {ref} g</span></span></div>
-        {hbar((r.v ?? 0) / ref, over ? K.warn : good ? K.up : kind === "limite" ? K.sleep : K.strain)}
+        {hbar((r.v ?? 0) / ref, over ? K.warn : good ? K.up : kind === "borderline" ? K.sleep : K.strain)}
       </div>
     );
   };
   const maxG = Math.max(1, ...mealDays.map((y: Day) => (y.proteinG ?? 0) + (dayMacro(y, "carbs").v ?? 0) + (dayMacro(y, "fat").v ?? 0)));
   const fsW = nums(windows.map((w) => w.first)), lsW = nums(windows.map((w) => w.last));
-  const nutrizione = (
+  const nutrition = (
     <div style={st(14)}>
       <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 0" }}>
         {ring(isNum(d.eatenKcal) && isNum(d.burnedKcal) && d.burnedKcal > 0 ? d.eatenKcal / d.burnedKcal : 0, K.violet, 220, 14, (
@@ -3812,9 +3812,9 @@ export default function App() {
               {hbar((P ?? 0) / PT, (P ?? 0) >= PT ? K.up : MC.p)}
               {proteinTip}
             </div>
-            {nutRow("Sugar", "sugar", 50, "limite")}
+            {nutRow("Sugar", "sugar", 50, "borderline")}
             {nutRow("Fibre", "fibre", 30, "obiettivo")}
-            {nutRow("Salt", "salt", 5, "limite")}
+            {nutRow("Salt", "salt", 5, "borderline")}
           </div>
           {listCard("Meals", <span style={lbl}>tap for nutrients</span>, mealRows(d))}
         </>
@@ -3888,7 +3888,7 @@ export default function App() {
     <div style={st(14)}>
       {sectionTitle("7-day trends")}
       {weekTitle("Recovery and sleep (%)")}
-      <div style={card}>{lines([{ name: "Recovery", color: K.recHi, values: days.map((x: Day) => recScore(x)) }, { name: "Sleep", color: K.sleep, values: days.map((x: Day) => sonnoOf(x)) }])}</div>
+      <div style={card}>{lines([{ name: "Recovery", color: K.recHi, values: days.map((x: Day) => recScore(x)) }, { name: "Sleep", color: K.sleep, values: days.map((x: Day) => sleepOf(x)) }])}</div>
       {weekTitle("Effort (0–21)")}
       <div style={card}>{lines([{ name: "Effort", color: K.strain, values: days.map((x: Day) => strainScore(x)) }])}</div>
       {weekTitle("Eaten vs burned (kcal)")}
@@ -3904,7 +3904,7 @@ export default function App() {
       {sectionTitle("Day by day", <span style={lbl}>sleep · recovery · effort</span>)}
       <div style={{ ...card, padding: "4px 16px" }}>
         {[...days].reverse().map((x: Day, i: number) => {
-          const rc = recScore(x), sl = sonnoOf(x), sr = strainScore(x);
+          const rc = recScore(x), sl = sleepOf(x), sr = strainScore(x);
           return (
             <button key={x.date} onClick={() => { go(x.date); goTab("home"); }} style={{ ...btn, ...row, gap: 8, width: "100%", padding: "12px 0", borderBottom: i < days.length - 1 ? `1px solid ${K.line}` : "none" }}>
               <div style={{ ...st(2), flex: 1 }}>
@@ -3959,15 +3959,15 @@ export default function App() {
       </svg>
     );
   })();
-  // ---------- Medical (data in the MEDICO constant, outside the DATA block) ----------
-  const MED_LABEL: Record<string, string> = { "in corso": "in progress", "in attesa": "waiting", "da fare": "to do", proposto: "proposed", facoltativo: "optional", "da decidere": "to decide" };
-  const medCol: Record<MedStatus, string> = { "in corso": K.strain, "in attesa": K.recMid, "da fare": K.warn, "proposto": K.t2, "facoltativo": K.t3, "da decidere": K.violet };
+  // ---------- Medical (data in the MEDICAL constant, outside the DATA block) ----------
+  const MED_LABEL: Record<string, string> = { "in-progress": "in progress", "waiting": "waiting", "to-do": "to do", proposed: "proposed", optional: "optional", "undecided": "to decide" };
+  const medCol: Record<MedStatus, string> = { "in-progress": K.strain, "waiting": K.recMid, "to-do": K.warn, "proposed": K.t2, "optional": K.t3, "undecided": K.violet };
   const medBadge = (s: MedStatus) => {
     const c = medCol[s];
     return <span style={{ ...caps, fontSize: 10, lineHeight: "14px", color: c, background: `${c}1F`, border: `1px solid ${c}59`, borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap", flex: "0 0 auto" }}>{s}</span>;
   };
   const medRow = (m: MedLab, last: boolean) => {
-    const col = m.status === "limite" ? K.recMid : K.up;
+    const col = m.status === "borderline" ? K.recMid : K.up;
     const b = m.bar;
     const pos = (x: number) => (b ? clamp(((x - b.min) / (b.max - b.min)) * 100, 0, 100) : 0);
     const a = b ? pos(b.lo ?? b.min) : 0, z = b ? pos(b.hi ?? b.max) : 0;
@@ -3986,23 +3986,23 @@ export default function App() {
         ) : null}
         <div style={{ ...row, justifyContent: "space-between" }}>
           <span style={lbl}>{m.long ? m.ref : `Reference ${m.ref}`}</span>
-          <span style={{ ...caps, fontSize: 11, lineHeight: "14px", color: col, whiteSpace: "nowrap", flex: "0 0 auto" }}>{m.status === "limite" ? "near the limit" : "in range"}</span>
+          <span style={{ ...caps, fontSize: 11, lineHeight: "14px", color: col, whiteSpace: "nowrap", flex: "0 0 auto" }}>{m.status === "borderline" ? "near the limit" : "in range"}</span>
         </div>
       </div>
     );
   };
   const medEmpty = (t: string) => <div style={{ ...card, ...row, gap: 10 }}>{ic("info", K.t3, 16, 1.8)}<span style={{ ...txt, flex: 1 }}>{t}</span></div>;
-  const medChecks = [...MEDICO.checks].sort((p: MedCheck, q: MedCheck) => (p.due === q.due ? 0 : p.due === null ? 1 : q.due === null ? -1 : p.due < q.due ? -1 : 1));
-  const medNear = MEDICO.groups.reduce((n, g) => n + g.items.filter((m: MedLab) => m.status === "limite").length, 0);
+  const medChecks = [...MEDICAL.checks].sort((p: MedCheck, q: MedCheck) => (p.due === q.due ? 0 : p.due === null ? 1 : q.due === null ? -1 : p.due < q.due ? -1 : 1));
+  const medNear = MEDICAL.groups.reduce((n, g) => n + g.items.filter((m: MedLab) => m.status === "borderline").length, 0);
   // ---------- Medical: cards that open a subpage (Photos, Pills, Check-ups, Medicines and supplements, Family history, Past visits) ----------
   // Essential: one row per item, no long text. Only this page's primitives (card, listCard/listRow, chip, backBar).
-  // Pills: one choice per day (taken this morning / tonight / skipped), from the MEDICO.pills.log record merged with phone taps (localStorage).
+  // Pills: one choice per day (taken this morning / tonight / skipped), from the MEDICAL.pills.log record merged with phone taps (localStorage).
   // Progress photos: HAIR_PHOTOS (only in the encrypted build; the pinned set is the starting point), otherwise placeholders.
-  const HAIR = MEDICO.hair ?? null;
-  const PILLS = MEDICO.pills ?? null;
-  const FAM = MEDICO.familyHistory ?? null;
+  const HAIR = MEDICAL.hair ?? null;
+  const PILLS = MEDICAL.pills ?? null;
+  const FAM = MEDICAL.familyHistory ?? null;
   const HAIR_KEY = "salute.capelli.aderenza.v1";
-  // Pills day by day: the graph's record (MEDICO.pills.log) merged with this phone's taps (localStorage, same key as before).
+  // Pills day by day: the graph's record (MEDICAL.pills.log) merged with this phone's taps (localStorage, same key as before).
   // p = "am" taken in the morning, "pm" taken in the evening, "no" skipped; entry without p = cleared by hand; no entry = no data (never invented).
   // For the same day the phone tap wins over the graph, so nothing is lost offline.
   type PillDay = { p?: "am" | "pm" | "no"; t?: string };
@@ -4027,7 +4027,7 @@ export default function App() {
   const PILL_GRAPH: Record<string, PillDay> = {};
   ((PILLS && PILLS.log) || []).forEach((r: PillLogRow) => {
     if (!r || !r.date) return;
-    PILL_GRAPH[r.date] = r.status === "taken" ? { p: r.slot === "sera" ? "pm" : "am" } : r.status === "missed" ? { p: "no" } : {};
+    PILL_GRAPH[r.date] = r.status === "taken" ? { p: r.slot === "evening" ? "pm" : "am" } : r.status === "missed" ? { p: "no" } : {};
   });
   const [pDay, setPDay] = useState<string>(now.date);
   const [cmpSlot, setCmpSlot] = useState<number>(0);
@@ -4156,7 +4156,7 @@ export default function App() {
   const psText = psDays === null ? "" : psDays > 1 ? `ends in ${psDays} days` : psDays === 1 ? "ends tomorrow" : psDays === 0 ? "ends today" : "ended";
   const pMoments = PILLS ? PILLS.moments : [];
 
-  // Photos (MEDICO.hair, all names and doses from medico.json; photos only through the build hook life_app.hooks.hair_photos)
+  // Photos (MEDICAL.hair, all names and doses from medical.json; photos only through the build hook life_app.hooks.hair_photos)
   // =================== PROGRESS PHOTOS ===================
   // photos by date: one grid per day; comparison = starting point (pinned set or the oldest) vs the latest
   const hDates = Array.from(new Set(HAIR_PHOTOS.map((x: HairPhoto) => x.date))).sort();
@@ -4234,7 +4234,7 @@ export default function App() {
   );
 
   // =================== CONTROLLI E SCREENING ===================
-  const ckTodo = medChecks.filter((c: MedCheck) => c.status !== "facoltativo");
+  const ckTodo = medChecks.filter((c: MedCheck) => c.status !== "optional");
   const ckNext = ckTodo.find((c: MedCheck) => c.due !== null) ?? null;
   const checksScreen = (
     <div style={st(14)}>
@@ -4251,7 +4251,7 @@ export default function App() {
   );
 
   // =================== PAST VISITS ===================
-  const visitsSorted = [...MEDICO.visits].sort((a, b) => b.date.localeCompare(a.date));
+  const visitsSorted = [...MEDICAL.visits].sort((a, b) => b.date.localeCompare(a.date));
   const visitsScreen = (
     <div style={st(14)}>
       {backBar("Past visits")}
@@ -4261,33 +4261,33 @@ export default function App() {
     </div>
   );
 
-  // =================== FAMILY HISTORY (MEDICO.familyHistory, from data/health/family-history.md) ===================
+  // =================== FAMILY HISTORY (MEDICAL.familyHistory, from data/health/family-history.md) ===================
   const famWith = FAM ? FAM.groups.filter((g: FamGroup) => g.items.length > 0) : [];
   const famScreen = (
     <div style={st(14)}>
       {backBar("Family history")}
       {FAM ? famWith.map((g: FamGroup) => <div key={g.key}>{plain(g.label, g.items.map((it, i) => line(it.name, it.name, it.age ? `a ${it.age.replace(/ years$/, "")} years` : it.year ?? "", i === g.items.length - 1)))}</div>)
-        : <div style={card}><span style={txt}>{MEDICO.family}</span></div>}
+        : <div style={card}><span style={txt}>{MEDICAL.family}</span></div>}
     </div>
   );
 
-  // =================== BLOOD DRAWS (MEDICO.lab, MEDICO.groups, MEDICO.watch; from data/body/labs) ===================
+  // =================== BLOOD DRAWS (MEDICAL.lab, MEDICAL.groups, MEDICAL.watch; from data/body/labs) ===================
   // Everything about blood tests lives here: latest draw at the top, values near the limit in yellow, then the list of draws.
   const labsScreen = (
     <div style={st(14)}>
       {backBar("Blood draws")}
       <div style={{ ...card, ...row, justifyContent: "space-between", alignItems: "flex-start" }}>
         <div style={{ ...st(2), flex: 1 }}>
-          <span style={{ ...caps, fontSize: 12, lineHeight: "16px", color: K.t1 }}>{MEDICO.lab.name}, {MEDICO.lab.site}</span>
-          <span style={lbl}>Report of {longDate(MEDICO.lab.date)}</span>
+          <span style={{ ...caps, fontSize: 12, lineHeight: "16px", color: K.t1 }}>{MEDICAL.lab.name}, {MEDICAL.lab.site}</span>
+          <span style={lbl}>Report of {longDate(MEDICAL.lab.date)}</span>
         </div>
         <div style={{ ...st(2), alignItems: "flex-end", flex: "0 0 auto" }}>
-          <span style={{ ...caps, fontSize: 11, lineHeight: "14px", color: MEDICO.lab.outOfRange ? K.warn : K.up }}>{MEDICO.lab.outOfRange ? `${MEDICO.lab.outOfRange} out of range` : "0 out of range"}</span>
+          <span style={{ ...caps, fontSize: 11, lineHeight: "14px", color: MEDICAL.lab.outOfRange ? K.warn : K.up }}>{MEDICAL.lab.outOfRange ? `${MEDICAL.lab.outOfRange} out of range` : "0 out of range"}</span>
           {medNear ? <span style={{ ...caps, fontSize: 11, lineHeight: "14px", color: K.recMid }}>{medNear} near the limit</span> : null}
         </div>
       </div>
-      {insight(MEDICO.watch)}
-      {MEDICO.groups.map((g) => (
+      {insight(MEDICAL.watch)}
+      {MEDICAL.groups.map((g) => (
         <div key={g.title} style={{ ...card, padding: "14px 16px 2px" }}>
           <span style={{ ...caps, fontSize: 10, lineHeight: "14px", color: K.t3 }}>{g.title}</span>
           {g.items.map((m: MedLab, i: number) => medRow(m, i === g.items.length - 1))}
@@ -4295,8 +4295,8 @@ export default function App() {
       ))}
       {legend([{ label: "Lab reference", color: K.okBand }, { label: "In range", color: K.up }, { label: "Near the limit", color: K.recMid }])}
       {plain("All blood draws", [
-        line("last", longDate(MEDICO.lab.date), "latest", false),
-        line("next", "Next blood draw", `by ${longDate(MEDICO.nextLabs)}`, true),
+        line("last", longDate(MEDICAL.lab.date), "latest", false),
+        line("next", "Next blood draw", `by ${longDate(MEDICAL.nextLabs)}`, true),
       ])}
     </div>
   );
@@ -4307,16 +4307,16 @@ export default function App() {
   const medRows: { key: string; icon: ReactNode; title: string; sub: string; s: Screen; show: boolean }[] = [
     { key: "hair", icon: headPic("front", 30, K.t2), title: "Photos", sub: `Photo on ${HAIR ? hShort(HAIR.photoProtocol.next) : "-"}${psOut ? ` · prescription by ${hShort(psOut)}` : ""}`, s: { kind: "hair" }, show: !!HAIR },
     { key: "pills", icon: hIc("pill", K.t2, 22), title: "Pills", sub: (pNow === "am" ? "Today: taken this morning" : pNow === "pm" ? "Today: taken this evening" : pNow === "no" ? "Today: skipped" : "Today: to log") + (pStreak > 1 ? ` · ${pStreak} days in a row` : ""), s: { kind: "pills" }, show: !!PILLS },
-    { key: "labs", icon: ic("pulse", K.t2, 22), title: "Blood draws", sub: `Last: ${hYear(MEDICO.lab.date)} · next ${hShort(MEDICO.nextLabs)}`, s: { kind: "labs" }, show: true },
+    { key: "labs", icon: ic("pulse", K.t2, 22), title: "Blood draws", sub: `Last: ${hYear(MEDICAL.lab.date)} · next ${hShort(MEDICAL.nextLabs)}`, s: { kind: "labs" }, show: true },
     { key: "checks", icon: ic("cal", K.t2, 22), title: "Check-ups and screening", sub: ckNext ? `Next: ${ckNext.title}` : `${medChecks.length} check-ups`, s: { kind: "checks" }, show: true },
     { key: "fam", icon: ic("heart", K.t2, 22), title: "Family history", sub: famWith.length ? `${famWith.length} relatives` : "To complete", s: { kind: "fam" }, show: true },
     { key: "visits", icon: hIc("doc", K.t2, 22), title: "Past visits", sub: lastVisit ? `Last: ${hYear(lastVisit.date)}` : "None", s: { kind: "visits" }, show: true },
   ];
   const medShown = medRows.filter((r) => r.show);
   const medNav = <div style={{ ...card, padding: "4px 16px" }}>{medShown.map((r, i) => listRow(r.key, navIco(r.icon), r.title, r.sub, () => open(r.s), i === medShown.length - 1))}</div>;
-  const medico = (
+  const medical = (
     <>
-      {sectionTitle("Medical", <span style={lbl}>updated {parts(MEDICO.updated).dd} {MO[parts(MEDICO.updated).m - 1].slice(0, 3)}</span>)}
+      {sectionTitle("Medical", <span style={lbl}>updated {parts(MEDICAL.updated).dd} {MO[parts(MEDICAL.updated).m - 1].slice(0, 3)}</span>)}
       {medNav}
     </>
   );
@@ -4359,7 +4359,7 @@ export default function App() {
         </div>
       ) : null}
 
-      {medico}
+      {medical}
 
       {sectionTitle("Body", lastWeigh ? <span style={lbl}>weighed {parts(lastWeigh).dd} {MO[parts(lastWeigh).m - 1].slice(0, 3)}</span> : null)}
       <div style={three}>
@@ -4405,23 +4405,23 @@ export default function App() {
   // =================== NAVIGAZIONE ===================
   // recovery-app style bar: opaque dark pill with 6 equal items; "Training" (dumbbell) opens the coach's view.
   // Solid opaque colours, no backdrop-filter or alpha: the CSS below locks them with !important.
-  const healthTabs: { id: Tab; label: string }[] = [{ id: "sonno", label: "Sleep" }, { id: "recupero", label: "Recovery" }, { id: "sforzo", label: "Effort" }];
-  const isHealth = tab === "sonno" || tab === "recupero" || tab === "sforzo";
+  const healthTabs: { id: Tab; label: string }[] = [{ id: "sleep", label: "Sleep" }, { id: "recovery", label: "Recovery" }, { id: "strain", label: "Effort" }];
+  const isHealth = tab === "sleep" || tab === "recovery" || tab === "strain";
   const tabs: { id: string; label: string; to: Tab; on: boolean }[] = [
     { id: "home", label: "Home", to: "home", on: tab === "home" },
-    { id: "salute", label: "Health", to: isHealth ? tab : "recupero", on: isHealth },
+    { id: "health", label: "Health", to: isHealth ? tab : "recovery", on: isHealth },
     { id: "biologia", label: "Biology", to: "biologia", on: tab === "biologia" },
-    { id: "nutrizione", label: "Nutrition", to: "nutrizione", on: tab === "nutrizione" },
-    { id: "allenamento", label: "Training", to: "fitness", on: tab === "fitness" },
+    { id: "nutrition", label: "Nutrition", to: "nutrition", on: tab === "nutrition" },
+    { id: "training", label: "Training", to: "fitness", on: tab === "fitness" },
     { id: "altro", label: "More", to: "altro", on: tab === "altro" },
   ];
   const navIcon = (id: string, color: string) => (
     <svg className="wb-ico" width={24} height={24} viewBox="0 0 26 26" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" style={{ display: "block", flex: "0 0 auto", stroke: color, fill: "none" }}>
       {id === "home" ? <path stroke={color} fill="none" d="M4.5 11.2 13 4.3l8.5 6.9v9.6a1.2 1.2 0 0 1-1.2 1.2h-4.6v-6.4h-5.4V22H5.7a1.2 1.2 0 0 1-1.2-1.2z" /> : null}
-      {id === "salute" ? <><path stroke={color} fill="none" d="M13 21.6s-8.6-4.9-8.6-11.1A4.7 4.7 0 0 1 13 7.6a4.7 4.7 0 0 1 8.6 2.9c0 6.2-8.6 11.1-8.6 11.1z" /><path stroke={color} fill="none" d="M6.2 13.6h3.6l1.5-2.6 2.6 5 1.5-2.4h4.4" /></> : null}
+      {id === "health" ? <><path stroke={color} fill="none" d="M13 21.6s-8.6-4.9-8.6-11.1A4.7 4.7 0 0 1 13 7.6a4.7 4.7 0 0 1 8.6 2.9c0 6.2-8.6 11.1-8.6 11.1z" /><path stroke={color} fill="none" d="M6.2 13.6h3.6l1.5-2.6 2.6 5 1.5-2.4h4.4" /></> : null}
       {id === "biologia" ? <><path stroke={color} fill="none" d="M8 3c0 5 10 5 10 10s-10 5-10 10" /><path stroke={color} fill="none" d="M18 3c0 5-10 5-10 10s10 5 10 10" /><path stroke={color} fill="none" d="M9.2 5.2h7.6M9.4 13h7.2M9.2 20.8h7.6" /></> : null}
-      {id === "nutrizione" ? <><path stroke={color} fill="none" d="M7.5 4.2v6.3a2.5 2.5 0 0 0 5 0V4.2" /><path stroke={color} fill="none" d="M10 4.2v17.6" /><path stroke={color} fill="none" d="M18.5 21.8V4.2c-2.3 1.3-3.4 3.8-3.4 7v3.4h3.4" /></> : null}
-      {id === "allenamento" ? <><path stroke={color} fill="none" d="M9 13h8" /><rect x={5.6} y={8.4} width={3.4} height={9.2} rx={1.1} stroke={color} fill="none" /><rect x={17} y={8.4} width={3.4} height={9.2} rx={1.1} stroke={color} fill="none" /><path stroke={color} fill="none" d="M3.6 11v4M22.4 11v4" /></> : null}
+      {id === "nutrition" ? <><path stroke={color} fill="none" d="M7.5 4.2v6.3a2.5 2.5 0 0 0 5 0V4.2" /><path stroke={color} fill="none" d="M10 4.2v17.6" /><path stroke={color} fill="none" d="M18.5 21.8V4.2c-2.3 1.3-3.4 3.8-3.4 7v3.4h3.4" /></> : null}
+      {id === "training" ? <><path stroke={color} fill="none" d="M9 13h8" /><rect x={5.6} y={8.4} width={3.4} height={9.2} rx={1.1} stroke={color} fill="none" /><rect x={17} y={8.4} width={3.4} height={9.2} rx={1.1} stroke={color} fill="none" /><path stroke={color} fill="none" d="M3.6 11v4M22.4 11v4" /></> : null}
       {id === "altro" ? <path stroke={color} fill="none" d="M4.8 7.8h16.4M4.8 13h16.4M4.8 18.2h16.4" /> : null}
     </svg>
   );
@@ -4439,12 +4439,12 @@ export default function App() {
   );
   let content: ReactNode;
   if (screen) {
-    content = screen.kind === "dial" ? (screen.id === "sonno" ? sleepDetail(true) : screen.id === "recupero" ? recDetail(true) : strDetail(true))
+    content = screen.kind === "dial" ? (screen.id === "sleep" ? sleepDetail(true) : screen.id === "recovery" ? recDetail(true) : strDetail(true))
       : screen.kind === "act" ? actScreen(screen.key) : screen.kind === "meal" ? mealScreen(screen.key) : screen.kind === "bio" ? bioScreen : screen.kind === "match" ? matchScreen(screen.key) : screen.kind === "hr" ? (hrScreen() ?? coachScreen) : screen.kind === "hair" ? hairScreen : screen.kind === "pills" ? pillsScreen : screen.kind === "fam" ? famScreen : screen.kind === "checks" ? checksScreen : screen.kind === "labs" ? labsScreen : screen.kind === "visits" ? visitsScreen : coachScreen;
   } else {
-    content = tab === "home" ? home : tab === "sonno" ? <>{healthSwitch}{sleepDetail(false)}</> : tab === "recupero" ? <>{healthSwitch}{recDetail(false)}</> : tab === "sforzo" ? <>{healthSwitch}{strDetail(false)}</> : tab === "biologia" ? biologia : tab === "nutrizione" ? nutrizione : tab === "fitness" ? fitness : altro;
+    content = tab === "home" ? home : tab === "sleep" ? <>{healthSwitch}{sleepDetail(false)}</> : tab === "recovery" ? <>{healthSwitch}{recDetail(false)}</> : tab === "strain" ? <>{healthSwitch}{strDetail(false)}</> : tab === "biologia" ? biologia : tab === "nutrition" ? nutrition : tab === "fitness" ? fitness : altro;
   }
-  const showHeader = !screen && (tab === "home" || tab === "biologia" || tab === "nutrizione" || tab === "altro" || tab === "fitness");
+  const showHeader = !screen && (tab === "home" || tab === "biologia" || tab === "nutrition" || tab === "altro" || tab === "fitness");
   const col: CSSProperties = { boxSizing: "border-box", width: "100%", maxWidth: 440, margin: "0 auto", paddingLeft: 16, paddingRight: 16 };
 
   // dark theme forced on the whole document: no host or system light theme can override it

@@ -1,9 +1,9 @@
 {
  "updated": "2030-01-14",
- "spese": null,
- "margine": null,
+ "expenses": null,
+ "runway": null,
  "verdict": {
-  "status": "bene",
+  "status": "good",
   "line": "Sample: no urgent deadlines.",
   "steps": [
    "Check this month's deadlines (sample)."

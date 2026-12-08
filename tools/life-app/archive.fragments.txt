@@ -4,7 +4,7 @@
 // Layout: summary line, "Scheduled" (future dates), "Vaccines" (one row per vaccine, tap = doses),
 // then the timeline grouped by year, newest first (tap a row = details, lab values for a draw).
 // ==== FRAGMENT: archive ====
-  // ---------- Life: Archive medico ----------
+  // ---------- Life: Archive medical ----------
   type ArcItem = { date: string; type: string; title: string; place: string; summary: string; details: string[]; groups?: { title: string; items: { name: string; value: string; unit: string; ref: string; out: boolean }[] }[]; source: string };
   type ArcVax = { name: string; status: string; doses: { dose: string; date: string; place: string }[]; booked: { date: string; title: string; place: string } | null; note: string | null };
   const ARC_ITEMS: ArcItem[] = (ARCHIVE as { items: ArcItem[] }).items;
@@ -21,7 +21,7 @@
   const arcYears = [...new Set(arcPast.map((x) => x.date.slice(0, 4)))];
   const arcCount = (t: string) => arcPast.filter((x) => x.type === t).length;
   const arcFirst = arcPast.length ? arcPast[arcPast.length - 1].date.slice(0, 4) : null;
-  const vaxCol: Record<string, string> = { fatto: K.up, prenotato: K.strain, "da fare": K.warn, "non noto": K.t3 };
+  const vaxCol: Record<string, string> = { done: K.up, booked: K.strain, "to-do": K.warn, "unknown": K.t3 };
   const arcRow = (x: ArcItem, last: boolean) => {
     const id = x.date + x.type + x.title, open = arcOpen === id, ty = arcT(x.type);
     const more = x.details.length > 0 || (x.groups ?? []).length > 0;
@@ -57,7 +57,7 @@
   };
   const vaxRow = (v: ArcVax, last: boolean) => {
     const id = "vax:" + v.name, open = arcOpen === id;
-    const sub = v.status === "prenotato" && v.booked ? `Booked on ${arcDate(v.booked.date)}` : v.doses.length ? `${v.doses.length} ${v.doses.length === 1 ? "dose" : "doses"}, the last one in ${v.doses[v.doses.length - 1].date.slice(0, 4)}` : v.note ?? "";
+    const sub = v.status === "booked" && v.booked ? `Booked on ${arcDate(v.booked.date)}` : v.doses.length ? `${v.doses.length} ${v.doses.length === 1 ? "dose" : "doses"}, the last one in ${v.doses[v.doses.length - 1].date.slice(0, 4)}` : v.note ?? "";
     return (
       <div key={id} style={{ borderBottom: last ? "none" : `1px solid ${K.line}` }}>
         <button onClick={() => setArcOpen(open ? null : id)} aria-expanded={open} aria-label={`Vaccine ${v.name}`} style={{ ...btn, ...row, width: "100%", justifyContent: "space-between", gap: 10, padding: "12px 0" }}>
@@ -65,12 +65,12 @@
             <span style={{ fontSize: 15, lineHeight: "20px", fontWeight: 600, color: K.t1 }}>{v.name}</span>
             <span style={lbl}>{sub}</span>
           </div>
-          <span style={{ ...caps, fontSize: 11, lineHeight: "14px", color: vaxCol[v.status] ?? K.t2, flex: "0 0 auto" }}>{({ fatto: "done", prenotato: "booked", "da fare": "to do", "non noto": "unknown" } as Record<string, string>)[v.status] ?? v.status}</span>
+          <span style={{ ...caps, fontSize: 11, lineHeight: "14px", color: vaxCol[v.status] ?? K.t2, flex: "0 0 auto" }}>{({ done: "done", booked: "booked", "to-do": "to do", "unknown": "unknown" } as Record<string, string>)[v.status] ?? v.status}</span>
         </button>
         {open ? (
           <div style={{ ...st(4), padding: "0 0 12px" }}>
             {v.doses.map((d) => <span key={d.date + d.dose} style={{ ...txt, color: K.t1 }}>{d.dose}: {arcDate(d.date)}{d.place ? <span style={lbl}> · {d.place}</span> : null}</span>)}
-            {v.note && (v.doses.length || v.status === "prenotato") ? <span style={txt}>{v.note}</span> : null}
+            {v.note && (v.doses.length || v.status === "booked") ? <span style={txt}>{v.note}</span> : null}
             {v.booked ? <span style={txt}>Booked: {v.booked.title}, {arcDate(v.booked.date)}{v.booked.place ? `, ${v.booked.place}` : ""}</span> : null}
           </div>
         ) : null}

@@ -3,7 +3,7 @@
 // via training.mjs) and BODY_DAYS (data/body). MD first: nothing here writes data, it only displays it.
 // ==== FRAGMENT: hooks ====
   const [exOpen, setExOpen] = useState<string | null>(null);
-// ==== FRAGMENT: oggi ====
+// ==== FRAGMENT: today ====
   // ---------- Life: today's workouts (Done / In progress / To do) from the data/training logs ----------
   type TEx = { name: string; sets: number | null; reps: number | null; kg: number | null; approx?: boolean; note: string | null };
   const TLOGS = TRAINING.logs as { date: string; time: string | null; kind: string; title: string; exercises: TEx[] }[];
@@ -13,7 +13,7 @@
   // the log of a gym session: the training-file section closest in time (same kind first when a time is missing)
   const logOf = (date: string, w: Workout) => {
     if (!isGym(kindOf(w))) return null;
-    const ws = (dayOf(date)?.workouts ?? []).filter((x: Workout) => x.status === "fatto" && isGym(kindOf(x)));
+    const ws = (dayOf(date)?.workouts ?? []).filter((x: Workout) => x.status === "done" && isGym(kindOf(x)));
     const ls = TLOGS.filter((l) => l.date === date && l.exercises.length);
     const near = (l: (typeof ls)[number]): Workout | null => {
       let best: Workout | null = null, bd = Infinity;
@@ -32,8 +32,8 @@
     const t = `${p.name} ${p.detail ?? ""}`.toLowerCase();
     return TPLANS.find((x) => !!x.match && t.includes(x.match.toLowerCase())) ?? TPLANS.find((x) => x.isDefault && x.kind === p.kind) ?? null;
   };
-  // in corso: only while now is inside the calendar slot, or while a live Fitbit session is logged (status "in corso");
-  // a slot that has ended is never turned into "fatto": the session stays to do until the log says it is done
+  // in corso: only while now is inside the calendar slot, or while a live Fitbit session is logged (status "in-progress");
+  // a slot that has ended is never turned into "done": the session stays to do until the log says it is done
   const slotOf = (t: string) => { const m = /(\d{1,2})[:.](\d{2})\D+(\d{1,2})[:.](\d{2})/.exec(t); return m ? [Number(m[1]) * 60 + Number(m[2]), Number(m[3]) * 60 + Number(m[4])] : null; };
   const inSlot = (p: Plan) => { const s = slotOf(p.time); return p.date === now.date && !!s && now.min >= s[0] && now.min < s[1]; };
   const capSm: CSSProperties = { ...caps, fontSize: 10, lineHeight: "14px", color: K.t3 };
@@ -48,7 +48,7 @@
         const sub = plan ? doseTxt(e) || e.note || "" : "";
         return (
           <div key={i} style={{ ...row, gap: 10, padding: "8px 0", borderTop: i ? `1px solid ${K.line}` : "none" }}>
-            {plan ? <span aria-label={on ? "fatto" : "da fare"} style={{ width: 18, height: 18, borderRadius: 9, flex: "0 0 auto", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", background: on ? K.up : "transparent", border: on ? "none" : `1.5px solid ${K.t3}` }}>{on ? ic("check", K.bg, 12, 3) : null}</span> : null}
+            {plan ? <span aria-label={on ? "done" : "to-do"} style={{ width: 18, height: 18, borderRadius: 9, flex: "0 0 auto", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", background: on ? K.up : "transparent", border: on ? "none" : `1.5px solid ${K.t3}` }}>{on ? ic("check", K.bg, 12, 3) : null}</span> : null}
             <div style={{ ...st(0), flex: 1 }}>
               <span style={{ ...ell, fontSize: 14, lineHeight: "19px", color: on ? K.t3 : K.t1 }}>{e.name}</span>
               {sub ? <span style={{ ...ell, ...lbl }}>{sub}</span> : null}
@@ -63,7 +63,7 @@
   // one done session: name, time · duration, kcal on the right (the group header says kcal once); in the day card a gym row
   // opens its exercises in place; in the Training week list (withDay) every row opens the session page like the others
   // (its exercises are on top there): an in-place toggle in a long list read as a dead tap
-  const oggiDone = (x: Day, w: Workout, i: number, withDay = false) => {
+  const todayDone = (x: Day, w: Workout, i: number, withDay = false) => {
     const k = kindOf(w), key = `${x.date}w${i}`, ex = isGym(k) && !withDay ? exOfW(x.date, w) : [], isOpen = exOpen === key;
     const meta = [withDay ? shortDay(x.date) : "", w.time, isNum(w.durationMin) ? durTxt(w.durationMin) : "", w.partners ? `with ${w.partners}` : ""].filter(Boolean).join(" · ");
     return (
@@ -88,7 +88,7 @@
   };
   // one session to do (or in corso): name, calendar time, the plan's description; for a gym day the template's exercises,
   // each ticked once today's training log has it, with the load from last time
-  const oggiPlan = (p: Plan, key: string, inCorso: boolean) => {
+  const todayPlan = (p: Plan, key: string, inCorso: boolean) => {
     const tpl = planTpl(p), desc = p.detail && p.detail !== p.name ? p.detail : "";
     const sub = [p.time, desc, p.partners ? `with ${p.partners}` : ""].filter(Boolean).join(" · ");
     const ticks = new Set(TLOGS.filter((l) => l.date === p.date).flatMap((l) => l.exercises.map((e) => exKey(e.name))));
@@ -111,23 +111,23 @@
       </div>
     );
   };
-  const lifeOggi = (x: Day) => {
+  const lifeToday = (x: Day) => {
     const isT = x.date === DATA.today, dn = doneOfDay(x), pl = isT ? plansOn(x.date) : [];
-    const lw = isT ? x.workouts.map((w: Workout, i: number) => ({ w, i })).filter((e) => (e.w.status as string) === "in corso") : [];
+    const lw = isT ? x.workouts.map((w: Workout, i: number) => ({ w, i })).filter((e) => (e.w.status as string) === "in-progress") : [];
     const cur = pl.filter((p) => inSlot(p) || lw.some((e) => kindOf(e.w) === p.kind)), todo = pl.filter((p) => !cur.includes(p));
     const lwOnly = lw.filter((e) => !cur.some((p) => p.kind === kindOf(e.w)));
     if (!dn.length && !pl.length && !lw.length) return null;
     return (
       <div aria-label="Today's workouts" style={st(0)}>
-        {dn.length ? <>{groupHead("Done", "kcal")}{dn.map((e) => oggiDone(x, e.w, e.i))}</> : null}
+        {dn.length ? <>{groupHead("Done", "kcal")}{dn.map((e) => todayDone(x, e.w, e.i))}</> : null}
         {cur.length || lwOnly.length ? (
           <>
             {groupHead("In progress")}
-            {lwOnly.map((e) => oggiPlan({ date: x.date, time: e.w.time, name: e.w.name, kind: kindOf(e.w), detail: null, partners: e.w.partners ?? null }, `live${e.i}`, true))}
-            {cur.map((p, j) => oggiPlan(p, `cur${j}`, true))}
+            {lwOnly.map((e) => todayPlan({ date: x.date, time: e.w.time, name: e.w.name, kind: kindOf(e.w), detail: null, partners: e.w.partners ?? null }, `live${e.i}`, true))}
+            {cur.map((p, j) => todayPlan(p, `cur${j}`, true))}
           </>
         ) : null}
-        {todo.length ? <>{groupHead("To do")}{todo.map((p, j) => oggiPlan(p, `todo${j}`, false))}</> : null}
+        {todo.length ? <>{groupHead("To do")}{todo.map((p, j) => todayPlan(p, `todo${j}`, false))}</> : null}
         {isT && dn.length && !pl.length && !lw.length ? (
           <div aria-label="All done today" style={{ ...row, gap: 8, padding: "12px 0 0", borderTop: `1px solid ${K.line}` }}>{ic("check", K.up, 16, 2.6)}<span style={{ fontSize: 14, lineHeight: "20px", fontWeight: 600, color: K.t1 }}>All done today</span></div>
         ) : null}
@@ -161,7 +161,7 @@
   // sessions of one day: the app's day when it has it, else the larger of training log and Fitbit (data/body) per category
   const dayCount = (date: string) => {
     const dd = dayOf(date);
-    if (dd) { const ws = dd.workouts.filter((w: Workout) => w.status === "fatto"); return { gym: ws.filter((w: Workout) => catOf(kindOf(w), w.name) === "gym").length, sport: ws.filter((w: Workout) => catOf(kindOf(w), w.name) === "sport").length }; }
+    if (dd) { const ws = dd.workouts.filter((w: Workout) => w.status === "done"); return { gym: ws.filter((w: Workout) => catOf(kindOf(w), w.name) === "gym").length, sport: ws.filter((w: Workout) => catOf(kindOf(w), w.name) === "sport").length }; }
     const ts = TSESS.filter((s) => s.date === date), bs = ((BODY_DAYS as Day[]).find((b) => b.date === date)?.workouts ?? []).map((w: Workout) => BODY_CAT[w.name.toLowerCase()] ?? null);
     const n = (c: "gym" | "sport") => Math.max(ts.filter((s) => catOf(s.kind, "") === c).length, bs.filter((q) => q === c).length);
     return { gym: n("gym"), sport: n("sport") };
@@ -204,7 +204,7 @@
     <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0,1fr))", gap: 2 }}>
       {weekDates.map((x) => {
         const p = parts(x), isT = x === DATA.today;
-        const dn = (dayOf(x)?.workouts ?? []).filter((w: Workout) => w.status === "fatto" && catOf(kindOf(w), w.name) !== null);
+        const dn = (dayOf(x)?.workouts ?? []).filter((w: Workout) => w.status === "done" && catOf(kindOf(w), w.name) !== null);
         const pl = x >= DATA.today ? plansOn(x).filter((q) => catOf(q.kind, q.name) !== null) : [];
         const sp = dn.length ? catOf(kindOf(dn[0]), dn[0].name) === "sport" : pl.length ? catOf(pl[0].kind, pl[0].name) === "sport" : false;
         const col = sp ? K.teal : K.strain, icn = sp ? "ball" : "dumbbell";
@@ -252,7 +252,7 @@
         {fitWeek.length ? (
           <div style={st(0)}>
             {groupHead("Sessions", "kcal")}
-            {fitWeek.slice().reverse().map((e) => { const dd = dayOf(e.date); const i = Number(e.key.split("w").pop()); return dd ? oggiDone(dd, e.w, i, true) : null; })}
+            {fitWeek.slice().reverse().map((e) => { const dd = dayOf(e.date); const i = Number(e.key.split("w").pop()); return dd ? todayDone(dd, e.w, i, true) : null; })}
           </div>
         ) : <span style={lbl}>No workout logged this week.</span>}
       </div>

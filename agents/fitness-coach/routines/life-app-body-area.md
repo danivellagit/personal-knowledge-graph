@@ -12,10 +12,10 @@ runner_id:            # the routine's id or folder on the runner, filled when cr
 <!-- A generic routine spec shipped with the template. When the owner creates it on a runner, keep this
      file as its mirror: same schedule and status, the saved prompt below (agents/README.md, rule 9). -->
 
-**Intent.** Update `data/happiness/corpo.json` from today's facts, validate, publish.
+**Intent.** Update `data/happiness/body.json` from today's facts, validate, publish.
 
 **Never overwrite what the owner logged meanwhile.** Right before writing, pull again, re-read the current
-`corpo.json`, keep its meals and workouts as they are and recompute today's eaten totals from that current
+`body.json`, keep its meals and workouts as they are and recompute today's eaten totals from that current
 meal list; only then merge in the computed fields (burn, steps, device, heart rate, history) and write.
 
 **Planned sports close themselves.** Once a planned sport's calendar slot has ended and the wearable shows

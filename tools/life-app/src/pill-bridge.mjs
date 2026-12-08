@@ -8,7 +8,7 @@
 //   pill.untaken { date, slot: "morning" | "evening" | null, was: "taken" | "missed" | null }   (a second tap = undo;
 //                compensating event; slot/was null when the cleared value came from the graph, not from this phone)
 // The write itself always goes through first and unchanged, so the UI never waits and never breaks.
-// The importer maps them to medico.json pills.log rows (taken/missed/cleared, slot mattina/sera/null, by "app").
+// The importer maps them to medical.json pills.log rows (taken/missed/cleared, slot morning/evening/null, by "app").
 export const PILL_ITEM = "salute.capelli.aderenza.v1";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

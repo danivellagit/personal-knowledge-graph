@@ -204,7 +204,7 @@ Three places, never only one of them in the runner (rule 7):
    - lab reports -> `data/body/labs/` (transcribed, with the source document)
    - visits, reports, surgeries, bookings -> one row each in `data/health/records.md` (the archive index)
    - doctors and clinics -> `data/people/`, `data/places/`
-   - the Health area of the Life App -> `data/happiness/medico.json` (only if the Life App is used)
+   - the Health area of the Life App -> `data/happiness/medical.json` (only if the Life App is used)
 
 ## Routines
 
@@ -215,7 +215,7 @@ spec in the same turn (rule 9). Times are in the owner's timezone.
 - [Daily health check-in](routines/daily-health-check-in.md) - `0 8 * * *` - If there is an active treatment or a symptom being watched: one short question
 - [Evening medication reminder](routines/evening-medication-reminder.md) - `0 21 * * *` - If the owner takes a medication in the evening and has not confirmed it today: one line
 - [One-off reminder (prescription, booking, test)](routines/one-off-health-reminder.md) - `0 10 <day> <month> *` - Pattern for a single dated reminder: renew a prescription, book a check-up, do a test. Delete the routine after it runs
-- [Life App: health area](routines/life-app-health-area.md) - `30 21 * * *` - Update `data/happiness/medico.json` from facts with a source, validate, publish
+- [Life App: health area](routines/life-app-health-area.md) - `30 21 * * *` - Update `data/happiness/medical.json` from facts with a source, validate, publish
 
 ## Where it lives
 

@@ -66,7 +66,7 @@ for (const t of tabs) {
   await pg.screenshot({ path: join(shots, `tab-${t.toLowerCase()}.png`) });
   ok(errs.length === 0, `tab ${t} opens without a page error`);
 }
-for (const a of CFG.areas.filter((x) => ["relazioni", "crescita", "vita"].includes(x.id) && x.enabled)) {
+for (const a of CFG.areas.filter((x) => ["relationships", "growth", "life"].includes(x.id) && x.enabled)) {
   await pg.click(`button[aria-label='Open ${a.name}']`); await pg.waitForTimeout(600);
   await pg.screenshot({ path: join(shots, `area-${a.id}.png`) });
   ok(errs.length === 0, `area ${a.name} opens without a page error`);

@@ -9,20 +9,20 @@ Notation: `key?` optional; `date` = `YYYY-MM-DD`; `datetime` = `YYYY-MM-DDTHH:MM
 
 | file | owner (default role) | stale after |
 | --- | --- | --- |
-| `corpo.json` | fitness-coach | 36 h |
-| `medico.json` | health-advisor | 120 days |
-| `mente.json` | psychologist | 21 days |
-| `lavoro.json` | linkedin-coach (or your own work agent) | 14 days |
-| `finanze.json` | accountant | 35 days |
-| `relazioni.json` | best-friend | 35 days |
-| `crescita.json` | best-friend | 35 days |
-| `vita.json` | best-friend | 35 days |
+| `body.json` | fitness-coach | 36 h |
+| `medical.json` | health-advisor | 120 days |
+| `mind.json` | psychologist | 21 days |
+| `work.json` | linkedin-coach (or your own work agent) | 14 days |
+| `finances.json` | accountant | 35 days |
+| `relationships.json` | best-friend | 35 days |
+| `growth.json` | best-friend | 35 days |
+| `life.json` | best-friend | 35 days |
 | `weekly-summary.json` | whoever writes the Monday recap | 8 days |
 
-Also read when present: `corpo-history.json` (long-run body history), `life-health-history.json` (one score per day,
+Also read when present: `body-history.json` (long-run body history), `life-health-history.json` (one score per day,
 appended by the build). Generated next to them: `*.md` recaps (`happiness.py recap`), never edited by hand.
 
-## `corpo.json`
+## `body.json`
 
 ```
 updatedAt: datetime
@@ -69,7 +69,7 @@ skippedPlans?: (or null)
 …
 ```
 
-## `medico.json`
+## `medical.json`
 
 ```
 updated: date
@@ -89,7 +89,7 @@ groups:
         value: str
         unit: str
         ref: str
-        status: one of: "limite", "ok"
+        status: one of: "borderline", "ok"
         long?: bool
         bar?:
           v: num
@@ -104,7 +104,7 @@ checks:
     sub: str
     due: date | null
     dueText: str
-    status: one of: "da decidere", "da fare", "facoltativo", "in attesa", "in corso", "proposto"
+    status: one of: "undecided", "to-do", "optional", "waiting", "in-progress", "proposed"
 meds:
   - (list of)
     name: str
@@ -163,61 +163,61 @@ pills?: (or null)
     - (list of)
       date: date
       status: one of: "cleared", "missed", "taken"
-      slot?: one of: "mattina", "sera" | null
+      slot?: one of: "morning", "evening" | null
       at?: str | null
       by?: str
       note?: str
   …
 ```
 
-## `mente.json`
+## `mind.json`
 
 ```
 updated: date
-status: one of: "bene", "critico", "da seguire"
+status: one of: "good", "critical", "watch"
 line: str
 tip?: str | null   (or null)
 ```
 
-## `vita.json`
+## `life.json`
 
 ```
 updated: date
-status: one of: "bene", "critico", "da seguire"
+status: one of: "good", "critical", "watch"
 line: str
 tip?: str | null
 source?: str
-sfere?:
+spheres?:
   - (list of)
     key: str
     name: str
-    status: one of: "bene", "critico", "da seguire"
+    status: one of: "good", "critical", "watch"
     score?: num
     line: str
     steps:
       [ str, … ]
 todo?:
   - (list of)
-    titolo: str
-    quando: str | null
+    title: str
+    when: str | null
     data?: date | null
-    priorita: one of: "alta", "bassa", "media" | null
-    fonte: one of: "open-loops", "personal-tasks"   (or null)
+    priorita: one of: "high", "low", "medium" | null
+    source: one of: "open-loops", "personal-tasks"   (or null)
 ```
 
-## `crescita.json`
+## `growth.json`
 
 ```
 updated: date
-status: one of: "bene", "critico", "da seguire"
+status: one of: "good", "critical", "watch"
 line: str
 tip?: str | null
 source?: str
-sfere?:
+spheres?:
   - (list of)
     key: str
     name: str
-    status: one of: "bene", "critico", "da seguire"
+    status: one of: "good", "critical", "watch"
     score?: num
     line: str
     steps:
@@ -228,12 +228,12 @@ goals?:
     progress: num   (or null)
 ```
 
-## `lavoro.json`
+## `work.json`
 
 ```
 updated: date
 priorita: (or null)
-  status: one of: "bene", "critico", "da seguire"
+  status: one of: "good", "critical", "watch"
   line: str
   steps:
     [ str, … ]
@@ -243,29 +243,29 @@ source?: str
 priorities?:
   - (list of)
     rank: int
-    titolo: str
-    status: one of: "bene", "critico", "da seguire"
+    title: str
+    status: one of: "good", "critical", "watch"
     line: str
     q4: str | null
     next: str | null
-    quando: date | null
+    when: date | null
     source: str
-sfere?:
+spheres?:
   - (list of)
     key: str
     name: str
-    status: one of: "bene", "critico", "da seguire"
+    status: one of: "good", "critical", "watch"
     score?: num
     line: str
     steps:
       [ str, … ]
 wins?:
   - (list of)
-    titolo: str
+    title: str
     data: date | null
     source: str
-soddisfazione: (or null)
-  status: one of: "bene", "critico", "da seguire"
+satisfaction: (or null)
+  status: one of: "good", "critical", "watch"
   line: str
 linkedin: (or null)
   week: date
@@ -284,52 +284,52 @@ events:
     name: str
 ```
 
-## `finanze.json`
+## `finances.json`
 
 ```
 updated: date
-spese: (or null)
+expenses: (or null)
   updated: date
   monthlyCost: num
   monthlyIn: num
-margine: (or null)
+runway: (or null)
   updated: date
   months: num
 verdict: (or null)
-  status: one of: "bene", "critico", "da seguire"
+  status: one of: "good", "critical", "watch"
   line: str
   steps:
     [ str, … ]
 ```
 
-## `relazioni.json`
+## `relationships.json`
 
 ```
 updated: date
 source: str
-sfere:
+spheres:
   - (list of)
     key: str
     name: str
-    status: one of: "bene", "critico", "da seguire"
+    status: one of: "good", "critical", "watch"
     score?: num
     line: str
     steps:
       [ str, … ]
 ```
 
-## `corpo-history.json`
+## `body-history.json`
 
 ```
 - (list of)
   date: date
   source: one of: "body", "data"
-  sonno: num | null
-  recupero: num | null
-  sforzo: num | null
-  nutrizione: num | null
-  allenamento: num | null
-  oggi: num | null
+  sleep: num | null
+  recovery: num | null
+  strain: num | null
+  nutrition: num | null
+  training: num | null
+  today: num | null
   n: int
   …
 ```

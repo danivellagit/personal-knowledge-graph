@@ -16,18 +16,18 @@ export function trainingPatches(patch, here, lifts) {
     () => `const LIFTS: { date: string; ex: string; kg: number; sets: number | null; reps: number | null }[] = ${JSON.stringify(lifts)};`);
   patch("ex open state", "const setSel = (x: string) => { setSelS(x); if (props.onSel) props.onSel(x); };",
     "const setSel = (x: string) => { setSelS(x); if (props.onSel) props.onSel(x); };\n" + frag("hooks"));
-  patch("life oggi + allenamento", "\n  const todayHero = (() => {\n", "\n" + frag("oggi") + frag("fitness") + "  const todayHero = (() => {\n");
-  patch("kcal card rows", "rows = workoutRows(d, false), bl = bal(d);", "rows = props.embed ? lifeOggi(d) : workoutRows(d, false), bl = bal(d);");
-  patch("allenamento page", "{live ? matchCard : null}{fitness}</div>", "{live ? matchCard : null}{lifeFitness}</div>");
+  patch("life today + training", "\n  const todayHero = (() => {\n", "\n" + frag("today") + frag("fitness") + "  const todayHero = (() => {\n");
+  patch("kcal card rows", "rows = workoutRows(d, false), bl = bal(d);", "rows = props.embed ? lifeToday(d) : workoutRows(d, false), bl = bal(d);");
+  patch("training page", "{live ? matchCard : null}{fitness}</div>", "{live ? matchCard : null}{lifeFitness}</div>");
   // gym session page
-  patch("session exercises top", '{w.status === "pianificato" ? " · planned" : ""}</span>\n        </div>\n',
-    '{w.status === "pianificato" ? " · planned" : ""}</span>\n        </div>\n        {props.embed && isGym(k) && exOfW(date, w).length ? lifeExCard(exOfW(date, w)) : null}\n');
+  patch("session exercises top", '{w.status === "planned" ? " · planned" : ""}</span>\n        </div>\n',
+    '{w.status === "planned" ? " · planned" : ""}</span>\n        </div>\n        {props.embed && isGym(k) && exOfW(date, w).length ? lifeExCard(exOfW(date, w)) : null}\n');
   patch("session exercises bottom", "        {w.exercises && w.exercises.length ? (", "        {!props.embed && w.exercises && w.exercises.length ? (");
   patch("session note", '        {w.detail ? <div style={{ ...card, ...st(6) }}><span style={capLbl(12)}>Note</span>', '        {w.detail && !(props.embed && noteDup(date, w)) ? <div style={{ ...card, ...st(6) }}><span style={capLbl(12)}>Note</span>');
   patch("session zones", '{zoneCard(zm, "Zones in this session",', '{props.embed && sum(zm) === 0 ? null : zoneCard(zm, "Zones in this session",');
   patch("session compare", "        {prev ? (\n          <div style={{ ...card, ...st(10) }}>\n            <span style={capLbl(12)}>Compared with the previous one</span>",
     "        {prev && !(props.embed && !cmp.length) ? (\n          <div style={{ ...card, ...st(10) }}>\n            <span style={capLbl(12)}>Compared with the previous one</span>");
   // Effort: the week goals strip and the other sessions live in Training
-  patch("sforzo week card", "        {gymCard}\n", "        {props.embed ? null : gymCard}\n");
-  patch("sforzo other sessions", '{chronoW.some((e) => e.date !== d.date) ? listCard("Other sessions"', '{!props.embed && chronoW.some((e) => e.date !== d.date) ? listCard("Other sessions"');
+  patch("strain week card", "        {gymCard}\n", "        {props.embed ? null : gymCard}\n");
+  patch("strain other sessions", '{chronoW.some((e) => e.date !== d.date) ? listCard("Other sessions"', '{!props.embed && chronoW.some((e) => e.date !== d.date) ? listCard("Other sessions"');
 }

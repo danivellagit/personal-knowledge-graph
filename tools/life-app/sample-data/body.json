@@ -123,7 +123,7 @@
     {
      "time": "18:30",
      "name": "Gym (sample)",
-     "status": "fatto",
+     "status": "done",
      "detail": "Sample workout",
      "kind": "palestra",
      "kcal": 320,
@@ -266,7 +266,7 @@
     {
      "time": "19:00",
      "name": "Tennis (sample)",
-     "status": "fatto",
+     "status": "done",
      "detail": "Sample match",
      "kind": "tennis",
      "kcal": 480,
@@ -343,7 +343,7 @@
     {
      "time": "18:30",
      "name": "Gym (sample)",
-     "status": "fatto",
+     "status": "done",
      "detail": "Sample workout",
      "kind": "palestra",
      "kcal": 320,
@@ -449,7 +449,7 @@
     {
      "time": "19:00",
      "name": "Gym (sample)",
-     "status": "pianificato",
+     "status": "planned",
      "detail": "Scheduled",
      "kind": "palestra"
     }

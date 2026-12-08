@@ -1,7 +1,7 @@
 // Life App only: Steps (daily steps vs the goal), spliced INSIDE the health App component by steps-patches.mjs (build time).
 // Data, real only (MD first): STEPS_HIST = data/body/steps-history.md (Google Health daily totals) merged with the
-// body day files data/body/body-*.md (build.mjs), then DATA.history and DATA.days (corpo.json) on top; a day keeps its
-// highest total (a day's count only grows). Goal = corpo.json stepsGoal (default 10,000).
+// body day files data/body/body-*.md (build.mjs), then DATA.history and DATA.days (body.json) on top; a day keeps its
+// highest total (a day's count only grows). Goal = body.json stepsGoal (default 10,000).
 // Nothing here writes data and nothing shows how a number is made.
 // ==== FRAGMENT: steps ====
   // ---------- Life: Steps ----------

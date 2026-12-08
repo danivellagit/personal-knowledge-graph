@@ -3,10 +3,10 @@
 //        [--salt-file FILE] [--data-dir DIR, default <kb>/data/happiness] [--scores-only] [--scores-out FILE, default out/scores.json]
 // Settings: config.local.yml `life_app:` (resolved by life_config.py; flags win over it). See tools/life-app/README.md.
 // Data sources (all real, nothing typed into the app code); the single source of truth is <kb>/data/happiness/:
-//   Body + Health/Medical -> the health page (src/health/health-page.tsx), included as salute-full.tsx in embedded mode;
-//     the publisher passes a copy with DATA = data/happiness/corpo.json and MEDICO = medico.json (tools/happiness.py inject)
+//   Body + Health/Medical -> the health page (src/health/health-page.tsx), included as health-full.tsx in embedded mode;
+//     the publisher passes a copy with DATA = data/happiness/body.json and MEDICAL = medical.json (tools/happiness.py inject)
 //   Mind, Work, Finances, Relationships, Growth, Life -> data/happiness/<area>.json (one file per area/agent)
-//   Body rolling history -> data/happiness/corpo-history.json (refreshed here)
+//   Body rolling history -> data/happiness/body-history.json (refreshed here)
 //   Body Stress / Body signal / night factors -> data/happiness/stress-history.json, body-signal.json, night-factors.json (read only; optional)
 //   Life Health history -> data/happiness/life-health-history.json (today's row refreshed here, closed days frozen)
 //   --scores-only: stop after the history and write the numbers the app shows (out/scores.json, for the MD recaps); no password needed
@@ -35,7 +35,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : d; };
 // resolved settings (owner, areas, timezone, files): life_config.py reads config.local.yml through tools/config.py
 const CFG = JSON.parse(execFileSync("python3", [join(HERE, "life_config.py")], { encoding: "utf8" }));
-const saluteSrc = arg("health-source", arg("salute-source", CFG.health_page)), kb = resolve(arg("kb", join(HERE, "../.."))), out = resolve(arg("out", join(HERE, "out/site")));
+const healthSrc = arg("health-source", arg("health-source", CFG.health_page)), kb = resolve(arg("kb", join(HERE, "../.."))), out = resolve(arg("out", join(HERE, "out/site")));
 const pwFile = arg("password-file", CFG.password_file);
 const saltFile = arg("salt-file", CFG.salt_file);
 const dataDir = resolve(arg("data-dir", join(kb, "data/happiness")));
@@ -44,7 +44,7 @@ const scoresOnly = process.argv.includes("--scores-only");
 const training = readTraining(kb);
 const scoresOut = resolve(arg("scores-out", join(HERE, "out/scores.json")));
 const ITER = 310000;
-if (!saluteSrc || !existsSync(saluteSrc)) { console.error("missing health page source: " + saluteSrc); process.exit(2); }
+if (!healthSrc || !existsSync(healthSrc)) { console.error("missing health page source: " + healthSrc); process.exit(2); }
 
 // 1. health Page: the WHOLE health page source (src/health/health-page.tsx), included at build time.
 // It is never edited on disk: build-time patches below only add an "embedded" mode (props) used by the Life App
@@ -52,19 +52,19 @@ if (!saluteSrc || !existsSync(saluteSrc)) { console.error("missing health page s
 // Every patch must match exactly; if the health Page changes a patched line the build fails loudly (fix the anchor here).
 // pages that predate the config globals (e.g. an instance's own copy of the page kept elsewhere) get the three
 // declarations the build-time fragments use; the page in src/health/ declares them itself
-const s0 = readFileSync(saluteSrc, "utf8");
+const s0 = readFileSync(healthSrc, "utf8");
 const shim = [["TZ", "__LIFE_TZ__", "Europe/Rome"], ["COACH", "__LIFE_COACH__", "the coach"], ["GYM", "__LIFE_GYM__", "Gym"]]
   .filter(([n]) => !new RegExp(`^const ${n}\\b`, "m").test(s0))
   .map(([n, g, d]) => `const ${n}: string = (typeof globalThis !== "undefined" ? (globalThis as unknown as { ${g}?: string }).${g} : undefined) ?? ${JSON.stringify(d)};`);
 const s = shim.length ? s0.replace(/^((?:import [^\n]*\n)+)/m, (m) => m + shim.join("\n") + "\n") : s0;
-if (!s.includes("export default function App()") || !s.includes("DATA:START") || !s.includes("const MEDICO")) { console.error("health Page source: App / DATA / MEDICO not found"); process.exit(3); }
+if (!s.includes("export default function App()") || !s.includes("DATA:START") || !s.includes("const MEDICAL")) { console.error("health Page source: App / DATA / MEDICAL not found"); process.exit(3); }
 let full = s;
 const patch = (name, from, to, count = 1) => {
   const n = typeof from === "string" ? full.split(from).length - 1 : (full.match(new RegExp(from.source, "g" + from.flags.replace("g", ""))) || []).length;
   if (n !== count) { console.error(`health Page embed patch "${name}": expected ${count} match(es), found ${n}. Update the anchor in tools/life-app/build.mjs.`); process.exit(5); }
   full = typeof from === "string" ? full.split(from).join(to) : full.replace(new RegExp(from.source, "g" + from.flags.replace("g", "")), to);
 };
-patch("tab type", /type Tab = ([^;]+);/, 'type Tab = $1 | "medico" | "peso";\nexport type EmbedProps = { embed?: boolean; tab?: Tab; onTab?: (t: Tab) => void; onView?: () => void; onScreen?: (open: boolean) => void; noHeader?: boolean };');
+patch("tab type", /type Tab = ([^;]+);/, 'type Tab = $1 | "medical" | "peso";\nexport type EmbedProps = { embed?: boolean; tab?: Tab; onTab?: (t: Tab) => void; onView?: () => void; onScreen?: (open: boolean) => void; noHeader?: boolean };');
 patch("props", "export default function App() {", "export default function App(props: EmbedProps = {}) {");
 patch("controlled tab", 'const [tab, setTab] = useState<Tab>("home");',
   'const [tabS, setTabS] = useState<Tab>(props.tab ?? "home");\n  const tab: Tab = props.tab ?? tabS;\n  const setTab = (t: Tab) => { setTabS(t); if (props.onTab) props.onTab(t); };');
@@ -73,8 +73,8 @@ patch("scroll reset", "useEffect(() => { if (scroller.current) scroller.current.
   "useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; if (props.onView) props.onView(); }, [scrollKey]);");
 patch("safe top", 'const safeTop = "var(--sa-t, env(safe-area-inset-top, 0px))";', 'const safeTop = props.embed && !screen ? "0px" : "var(--sa-t, env(safe-area-inset-top, 0px))";');
 patch("frost", 'const frost: CSSProperties = { position: "sticky",', 'const frost: CSSProperties = { position: props.embed && !screen ? "relative" : "sticky",');
-patch("medico tab", ': tab === "fitness" ? fitness : altro;', ': tab === "fitness" ? fitness : tab === "medico" ? <div style={st(14)}>{props.slots?.hero ?? null}{medico}{props.slots?.sections ?? null}</div> : altro;');
-patch("medico out of biologia", "\n      {medico}\n", "\n      {props.embed ? null : medico}\n");
+patch("medical tab", ': tab === "fitness" ? fitness : altro;', ': tab === "fitness" ? fitness : tab === "medical" ? <div style={st(14)}>{props.slots?.hero ?? null}{medical}{props.slots?.sections ?? null}</div> : altro;');
+patch("medical out of biologia", "\n      {medical}\n", "\n      {props.embed ? null : medical}\n");
 patch("header", "const showHeader = !screen && (", "const showHeader = !props.noHeader && !screen && (");
 patch("root", '<div className="wb-root" style={{', '<div className="wb-root" style={props.embed ? { boxSizing: "border-box", width: "100%", position: "relative", fontFamily: FONT, color: K.t1 } as CSSProperties : {');
 patch("scroller", 'style={{ flex: 1, minHeight: 0, overflowY: "auto"', 'style={props.embed ? {} as CSSProperties : { flex: 1, minHeight: 0, overflowY: "auto"');
@@ -90,7 +90,7 @@ patch("day bar avatar", "        <div style={{ ...row, gap: 8 }}>\n          {AV
 // selected day controlled by the Life header day picker
 patch("controlled day", "const [sel, setSel] = useState<string>(DATA.today);",
   "const [selS, setSelS] = useState<string>(props.sel ?? DATA.today);\n  const sel: string = props.sel ?? selS;\n  const setSel = (x: string) => { setSelS(x); if (props.onSel) props.onSel(x); };");
-patch("embed props type", "export type EmbedProps = { embed?: boolean;", "export type EmbedProps = { onEve?: (e: { bedBy: number; bedBy85: number; wake: number; need: number } | null) => void; sforzoScore?: number | null; sonnoScore?: number | null; sel?: string; onSel?: (d: string) => void; slots?: { hero?: ReactNode; ring?: ReactNode; tip?: string | null; sections?: ReactNode; sonnoMid?: ReactNode; bioPace?: ReactNode; windowed?: boolean; trends?: ReactNode } | null; embed?: boolean;");
+patch("embed props type", "export type EmbedProps = { embed?: boolean;", "export type EmbedProps = { onEve?: (e: { bedBy: number; bedBy85: number; wake: number; need: number } | null) => void; strainScore?: number | null; sleepScore?: number | null; sel?: string; onSel?: (d: string) => void; slots?: { hero?: ReactNode; ring?: ReactNode; tip?: string | null; sections?: ReactNode; sleepMid?: ReactNode; bioPace?: ReactNode; windowed?: boolean; trends?: ReactNode } | null; embed?: boolean;");
 // the three big rings open their own chip (Sleep / Recovery / Effort) instead of a detail screen
 patch("dial tap", '<button key={id} onClick={() => open({ kind: "dial", id })}', '<button key={id} aria-label={props.embed ? `Section ${dialMeta[id].name}` : undefined} onClick={() => (props.embed ? goTab(id) : open({ kind: "dial", id }))}');
 // no Sleep/Recovery/Effort switch nor second date pill inside the chips (the Life chips and day picker cover it)
@@ -140,20 +140,20 @@ patch("bio driver label", '<span style={{ ...numStyle(16, (f.years ?? 0) > 0 ? K
 // match card on top of Training (its own session list already has the day's activities), health monitor on top of Biology; meals / protein gap / key stats / note /
 // upcoming are already in Nutrition, Effort, Recovery, Training, so the hub just drops them
 // Sleep: the in-page planner (Tonight) is the one tonight card, same as the health app
-patch("recupero morning", '{detailTop("recupero", withBack)}', '{detailTop("recupero", withBack)}\n      {props.embed && live ? morningCard : null}');
-patch("tonight/morning tap", '<button onClick={() => open({ kind: "dial", id: "sonno" })} style={{ ...btn,', '<button onClick={() => (props.embed ? undefined : open({ kind: "dial", id: "sonno" }))} style={{ ...btn,', 2);
-patch("allenamento top", ': tab === "fitness" ? fitness : tab === "medico"', ': tab === "fitness" ? (props.embed ? <div style={st(14)}>{live ? matchCard : null}{fitness}</div> : fitness) : tab === "medico"');
+patch("recovery morning", '{detailTop("recovery", withBack)}', '{detailTop("recovery", withBack)}\n      {props.embed && live ? morningCard : null}');
+patch("tonight/morning tap", '<button onClick={() => open({ kind: "dial", id: "sleep" })} style={{ ...btn,', '<button onClick={() => (props.embed ? undefined : open({ kind: "dial", id: "sleep" }))} style={{ ...btn,', 2);
+patch("training top", ': tab === "fitness" ? fitness : tab === "medical"', ': tab === "fitness" ? (props.embed ? <div style={st(14)}>{live ? matchCard : null}{fitness}</div> : fitness) : tab === "medical"');
 // Effort opens with the picked day's sessions (effort, kcal, zones), same as the health app; the week follows
 patch("biologia top", ': tab === "biologia" ? biologia :', ': tab === "biologia" ? (props.embed ? <div style={st(14)}>{biologia}</div> : biologia) :');
 // no dead tap affordances inside the Life sub-pages: the tonight/morning cards do nothing there, so no arrow
 patch("tonight chev", ': chev(K.t1)}\n        </div>\n        <div style={{ ...row, justifyContent: "space-between", alignItems: "flex-end" }}>', ': props.embed ? null : chev(K.t1)}\n        </div>\n        <div style={{ ...row, justifyContent: "space-between", alignItems: "flex-end" }}>');
 patch("morning chev", '"Tonight you start again, calmly."}</span>\n      </div>\n      {chev(K.t1)}', '"Tonight you start again, calmly."}</span>\n      </div>\n      {props.embed ? null : chev(K.t1)}');
-patch("tonight/morning cursor", '<button onClick={() => (props.embed ? undefined : open({ kind: "dial", id: "sonno" }))} style={{ ...btn,', '<button onClick={() => (props.embed ? undefined : open({ kind: "dial", id: "sonno" }))} style={{ ...btn, cursor: props.embed ? "default" : "pointer",', 2);
+patch("tonight/morning cursor", '<button onClick={() => (props.embed ? undefined : open({ kind: "dial", id: "sleep" }))} style={{ ...btn,', '<button onClick={() => (props.embed ? undefined : open({ kind: "dial", id: "sleep" }))} style={{ ...btn, cursor: props.embed ? "default" : "pointer",', 2);
 // "Blood tests" scrolls to Medical, which in the Life App lives in Health: hidden in Biology (embedded)
 patch("bio labs link", '{labs ? (\n        <button onClick={() => {\n          const s = scroller.current;', '{labs && !props.embed ? (\n        <button onClick={() => {\n          const s = scroller.current;');
 // Weight: own Body sub-page (embedded); weight, chart and body data move out of Biology
-patch("bio corpo block", '      {sectionTitle("Body", lastWeigh ?', '      {props.embed ? null : <>{sectionTitle("Body", lastWeigh ?');
-patch("bio corpo block end", ') : null}\n\n      {labs && !props.embed ? (', ') : null}</>}\n\n      {labs && !props.embed ? (');
+patch("bio body block", '      {sectionTitle("Body", lastWeigh ?', '      {props.embed ? null : <>{sectionTitle("Body", lastWeigh ?');
+patch("bio body block end", ') : null}\n\n      {labs && !props.embed ? (', ') : null}</>}\n\n      {labs && !props.embed ? (');
 patch("peso page", "\n  const biologia = (\n", `
   const wDelta = (i: number) => (i > 0 ? WEIGHTS[i].kg - WEIGHTS[i - 1].kg : null);
   const pesoPage = (
@@ -193,25 +193,25 @@ patch("peso page", "\n  const biologia = (\n", `
   const biologia = (
 `);
 // one place for upcoming sessions in the Life App (Training); the Trends page title is the header
-patch("sforzo upcoming", "\n        {upcomingCard}\n", "\n        {props.embed ? null : upcomingCard}\n");
+patch("strain upcoming", "\n        {upcomingCard}\n", "\n        {props.embed ? null : upcomingCard}\n");
 patch("tendenze upcoming", "      </div>\n\n      {upcomingCard}\n\n      <span style={{ ...lbl, textAlign: \"center\" }}>Updated", "      </div>\n\n      {props.embed ? null : upcomingCard}\n\n      <span style={{ ...lbl, textAlign: \"center\" }}>Updated");
 patch("tendenze title", '{sectionTitle("7-day trends")}', '{props.embed ? null : sectionTitle("7-day trends")}');
 // results only: no correlation coefficient under the bedtime chart
-patch("sonno correlation", '{r !== null ? ` · correlation ${r.toFixed(2)}` : ""}', '{r !== null && !props.embed ? ` · correlation ${r.toFixed(2)}` : ""}');
+patch("sleep correlation", '{r !== null ? ` · correlation ${r.toFixed(2)}` : ""}', '{r !== null && !props.embed ? ` · correlation ${r.toFixed(2)}` : ""}');
 // Effort/Sleep sub-pages: ONE number, the same 0-100 score as the hub card; the Effort ring shows the day effort on 0-21 with the target band
 // (the hero ring is now the same in both apps: Effort shows the strain 0–21 with its target band, Sleep the Sleep score)
 // Biology: heart charts live only in Recovery; one short line pointing there
-patch("bio heart", '      {sectionTitle("Resting heart", <span style={lbl}>average {days.length} days</span>)}', '      {props.embed ? (\n        <button onClick={() => goTab("recupero")} aria-label="Resting heart" style={{ ...btn, ...card, ...row, padding: "14px 16px" }}>\n          <div style={{ ...st(2), flex: 1 }}><span style={{ ...caps, fontSize: 12, lineHeight: "16px", color: K.t1 }}>Resting heart</span><span style={lbl}>{(() => { const tD = dayOf(DATA.today) ?? days[days.length - 1], bR = bandOf(tD, (y: Day) => y.rhr), bH = bandOf(tD, (y: Day) => y.hrvMs); return bR && bH ? `Your normal, last 30 days: resting HR ${Math.round(bR.lo)}–${Math.round(bR.hi)} bpm · HRV ${Math.round(bH.lo)}–${Math.round(bH.hi)} ms · trend in Recovery` : `FC ${fmt(wkRhr)} bpm · HRV ${fmt(wkHrv)} ms, average ${days.length} days · trend in Recovery`; })()}</span></div>{chev(K.t3)}\n        </button>\n      ) : <>\n      {sectionTitle("Resting heart", <span style={lbl}>average {days.length} days</span>)}');
+patch("bio heart", '      {sectionTitle("Resting heart", <span style={lbl}>average {days.length} days</span>)}', '      {props.embed ? (\n        <button onClick={() => goTab("recovery")} aria-label="Resting heart" style={{ ...btn, ...card, ...row, padding: "14px 16px" }}>\n          <div style={{ ...st(2), flex: 1 }}><span style={{ ...caps, fontSize: 12, lineHeight: "16px", color: K.t1 }}>Resting heart</span><span style={lbl}>{(() => { const tD = dayOf(DATA.today) ?? days[days.length - 1], bR = bandOf(tD, (y: Day) => y.rhr), bH = bandOf(tD, (y: Day) => y.hrvMs); return bR && bH ? `Your normal, last 30 days: resting HR ${Math.round(bR.lo)}–${Math.round(bR.hi)} bpm · HRV ${Math.round(bH.lo)}–${Math.round(bH.hi)} ms · trend in Recovery` : `FC ${fmt(wkRhr)} bpm · HRV ${fmt(wkHrv)} ms, average ${days.length} days · trend in Recovery`; })()}</span></div>{chev(K.t3)}\n        </button>\n      ) : <>\n      {sectionTitle("Resting heart", <span style={lbl}>average {days.length} days</span>)}');
 patch("bio heart end", '      <div style={card}>{lines([{ name: "HRV", color: K.violet, values: days.map((x: Day) => x.hrvMs) }], wkHrv ?? undefined)}</div>\n    </div>\n  );', '      <div style={card}>{lines([{ name: "HRV", color: K.violet, values: days.map((x: Day) => x.hrvMs) }], wkHrv ?? undefined)}</div>\n      </>}\n    </div>\n  );');
 // tonight's bedtime goes up to the Life sleep-debt card, so both give the same time
 patch("eve to life", "\n  const stanotteCard = eve ? (", "\n  const tnLife = eve ?? planFor(addDays(DATA.today, 1));\n  useEffect(() => { if (props.embed && props.onEve) props.onEve({ bedBy: tnLife.bedBy, bedBy85: tnLife.bedBy85, wake: tnLife.wake, need: tnLife.need }); }, [tnLife.bedBy, tnLife.wake, tnLife.need]);\n  const stanotteCard = eve ? (");
 // Life sleep-debt card in the middle of Sleep, after the night summary and stages
-patch("sonno mid slot", '{weekTitle("Sleep · 7 days")}', '{props.embed ? props.slots?.sonnoMid ?? null : null}\n      {weekTitle("Sleep · 7 days")}');
+patch("sleep mid slot", '{weekTitle("Sleep · 7 days")}', '{props.embed ? props.slots?.sleepMid ?? null : null}\n      {weekTitle("Sleep · 7 days")}');
 // Life only: pace of aging (from the long Body history) right under the bio age card
 patch("bio pace slot", '        <span style={{ ...lbl, textAlign: "center" }}>Tap for detail</span>\n      </button>\n', '        <span style={{ ...lbl, textAlign: "center" }}>Tap for detail</span>\n      </button>\n      {props.embed ? props.slots?.bioPace ?? null : null}\n');
 patch("peso tab", ': tab === "biologia" ? (props.embed ?', ': tab === "peso" ? pesoPage : tab === "biologia" ? (props.embed ?');
 // Biology (Life): own orb for the bio age
-patch("bio orb open", "  const orb = (size: number) => (\n    <AgeBlob size={size} tone={blobTone}>", "  // Life: the bio age sits in a Life-style orb (soft colour fields, like Happiness), not the health blob\n  const orbTone = bioDiff === null || Math.abs(bioDiff) < 1 ? [\"lavoro\", \"vita\", \"lavoro\"] : bioDiff < 0 ? [\"corpo\", \"vita\", \"corpo\"] : bioDiff < 2.5 ? [\"lavoro\", \"finanze\", \"vita\"] : [\"finanze\", \"relazioni\", \"finanze\"];\n  const orbWrap = (size: number, ch: ReactNode) => (props.embed ? <div style={{ width: size + 24, maxWidth: \"100%\", height: size + 24, margin: -12, overflow: \"hidden\", display: \"flex\", alignItems: \"center\", justifyContent: \"center\", flex: \"0 0 auto\" }}><HappyOrb size={size} value={bioDiff === null ? 40 : clamp(45 - bioDiff * 10, 15, 80)} areas={orbTone.map((id) => ({ id, score: 80 }))}>{ch}</HappyOrb></div> : <AgeBlob size={size} tone={blobTone}>{ch}</AgeBlob>);\n  const orb = (size: number) => orbWrap(size, <>");
+patch("bio orb open", "  const orb = (size: number) => (\n    <AgeBlob size={size} tone={blobTone}>", "  // Life: the bio age sits in a Life-style orb (soft colour fields, like Happiness), not the health blob\n  const orbTone = bioDiff === null || Math.abs(bioDiff) < 1 ? [\"work\", \"life\", \"work\"] : bioDiff < 0 ? [\"body\", \"life\", \"body\"] : bioDiff < 2.5 ? [\"work\", \"finances\", \"life\"] : [\"finances\", \"relationships\", \"finances\"];\n  const orbWrap = (size: number, ch: ReactNode) => (props.embed ? <div style={{ width: size + 24, maxWidth: \"100%\", height: size + 24, margin: -12, overflow: \"hidden\", display: \"flex\", alignItems: \"center\", justifyContent: \"center\", flex: \"0 0 auto\" }}><HappyOrb size={size} value={bioDiff === null ? 40 : clamp(45 - bioDiff * 10, 15, 80)} areas={orbTone.map((id) => ({ id, score: 80 }))}>{ch}</HappyOrb></div> : <AgeBlob size={size} tone={blobTone}>{ch}</AgeBlob>);\n  const orb = (size: number) => orbWrap(size, <>");
 patch("bio orb close", "    </AgeBlob>\n  );\n\n  // ---------- lists: activities and meals ----------", "    </>);\n\n  // ---------- lists: activities and meals ----------");
 // back without a "micro crash" (a visible glitch when going back): going back from a sub-page
 // remounted the whole view (key change) and replayed the entry animations (view slide 280 ms, rings refill and glows fade
@@ -231,7 +231,7 @@ patch("skip own popstate", "    const onPop = () => { pushed.current = false; sh
   "    const onPop = () => { if (skipPop.current) { skipPop.current = false; if (pushLater.current) { pushLater.current = false; try { window.history.pushState({ wbScreen: true }, \"\"); pushed.current = true; } catch { pushed.current = false; } } return; } pushed.current = false; shut(); };");
 patch("quiet view after back", "  let content: ReactNode;\n", `  const vKey = screen ? JSON.stringify(screen) : tab;
   const prevScreenX = useRef<Screen>(screen), prevTabX = useRef<Tab>(tab), quietKeyX = useRef<string | null>(null);
-  if (props.embed && ((prevScreenX.current && !screen) || (prevTabX.current !== tab && !screen && (tab === "home" || tab === "medico")))) quietKeyX.current = vKey;
+  if (props.embed && ((prevScreenX.current && !screen) || (prevTabX.current !== tab && !screen && (tab === "home" || tab === "medical")))) quietKeyX.current = vKey;
   prevScreenX.current = screen; prevTabX.current = tab;
   const quietView = !!props.embed && quietKeyX.current === vKey;
   let content: ReactNode;
@@ -242,7 +242,7 @@ patch("quiet view css", "@media (prefers-reduced-motion: reduce){.wb-view,.wb-fi
 full = 'import { useLayoutEffect as useLayoutEffectX } from "grok/canvas";\n' + full;
 // Body workouts (Today / Training / gym session page) from data/training/*.md: tools/life-app/training-patches.mjs
 trainingPatches(patch, HERE, training.lifts);
-// Body steps card + Steps page (goal = corpo.json stepsGoal, history = STEPS_HIST): tools/life-app/steps-patches.mjs
+// Body steps card + Steps page (goal = body.json stepsGoal, history = STEPS_HIST): tools/life-app/steps-patches.mjs
 stepsPatches(patch, HERE);
 full = 'import { STEPS_HIST } from "./gen";\n' + full;
 // Body > Stress card under the live heart-rate card + Stress page (heart-rate activation at rest vs the last 14 days, night =
@@ -266,10 +266,10 @@ full = 'import { HappyOrb } from "./happy-orb";\nimport { TRAINING } from "./tra
 // own class prefix so the health CSS (with !important) never touches the Life App shell/dock classes
 full = full.replace(/\bwb-/g, "hx-");
 full += `
-export { DATA, MEDICO, WEIGHTS, LIFTS, AVATAR, recoveryOf, doneOf, bioModel, sleepParts, sleepDebtOn, debtText, sleepScore, strainScore, cardioMin, dayOf, addDays, parts, isNum, avg, nums, sum, clamp, sdev, bedRel, toMin, daysBetween, kindOf, dayMacro, AgeBlob, MO, WD, fmt, hm, r1, clock, ringTone };
+export { DATA, MEDICAL, WEIGHTS, LIFTS, AVATAR, recoveryOf, doneOf, bioModel, sleepParts, sleepDebtOn, debtText, sleepScore, strainScore, cardioMin, dayOf, addDays, parts, isNum, avg, nums, sum, clamp, sdev, bedRel, toMin, daysBetween, kindOf, dayMacro, AgeBlob, MO, WD, fmt, hm, r1, clock, ringTone };
 export type { Factor, Day, Workout, Meal, MedLab, MedCheck, BlobTone, Upcoming, Tab };
 `;
-const core = `export * from "./salute-full";\n`;
+const core = `export * from "./health-full";\n`;
 
 // 2. generated data from the knowledge base
 const fm = (txt) => { const m = /^---\n([\s\S]*?)\n---/.exec(txt); return m ? m[1] : ""; };
@@ -308,13 +308,13 @@ if (existsSync(SCAD_FILE)) {
 }
 const sUpd = existsSync(SCAD_FILE) ? (/^updated:\s*(\S+)/m.exec(readFileSync(SCAD_FILE, "utf8")) || [])[1] || null : null;
 const gen = `// generated by build.mjs, do not edit
-import type { Day } from "./salute-core";
+import type { Day } from "./health-core";
 export const BIRTHDAYS: { name: string; m: number; d: number; y: number | null }[] = ${JSON.stringify(birthdays)};
 export const EVENTS: { date: string; end: string | null; name: string }[] = ${JSON.stringify(events)};
 export const SCADENZE: { cosa: string; entita: string; scadenza: string; importo: string; chi: string; stato: string }[] = ${JSON.stringify(scadenze)};
 export const SCADENZE_UPDATED: string | null = ${JSON.stringify(sUpd)};
 `;
-const HIST_FILE = join(dataDir, "corpo-history.json");
+const HIST_FILE = join(dataDir, "body-history.json");
 // Life Health history (date -> the day's overall total + per-area scores): the Home number is the average of the closed days
 const LH_FILE = join(dataDir, "life-health-history.json");
 const lhOld = existsSync(LH_FILE) ? JSON.parse(readFileSync(LH_FILE, "utf8")) : [];
@@ -328,7 +328,7 @@ export const STRESS_LIVE: unknown = ${JSON.stringify(stress.live)};
 export const BODY_SIGNAL: unknown = ${JSON.stringify(bodyCards.signal)};
 export const NIGHT_FACTORS: unknown = ${JSON.stringify(bodyCards.factors)};
 export const LIFE_HEALTH_HISTORY: { date: string; total: number | null; areas?: Record<string, number | null>; source: string }[] = ${JSON.stringify(lhOld.map((r) => ({ date: r.date, total: r.total, areas: r.areas, source: r.source })))};
-export const CORPO_HISTORY: { date: string; source: string; sonno: number | null; recupero: number | null; sforzo: number | null; nutrizione: number | null; allenamento: number | null; oggi: number | null; n: number; gym?: number | null; sport?: number | null }[] = ${JSON.stringify(h)};\n`;
+export const BODY_HISTORY: { date: string; source: string; sleep: number | null; recovery: number | null; strain: number | null; nutrition: number | null; training: number | null; today: number | null; n: number; gym?: number | null; sport?: number | null }[] = ${JSON.stringify(h)};\n`;
 
 // 2b. body days (data/body/body-YYYY-MM-DD.md, written by the 30-minute routine) -> Day objects for the Body history backfill
 const bodyDays = [];
@@ -347,7 +347,7 @@ const bodyDays = [];
     for (const l of sess.split("\n")) {
       const m = /^- (\d\d:\d\d)\S*\s*\*\*([^*]+)\*\* (\d+)' · avg heart (\d+|—)(.*)$/.exec(l); if (!m) continue;
       const kc = /· (\d+) kcal/.exec(m[5]);
-      workouts.push({ time: m[1], name: m[2], status: "fatto", detail: "", kind: KIND[m[2].toLowerCase()] || "sport", durationMin: Number(m[3]), avgHr: num(m[4]), kcal: kc ? Number(kc[1]) : null });
+      workouts.push({ time: m[1], name: m[2], status: "done", detail: "", kind: KIND[m[2].toLowerCase()] || "sport", durationMin: Number(m[3]), avgHr: num(m[4]), kcal: kc ? Number(kc[1]) : null });
     }
     bodyDays.push({ date, eatenKcal: null, proteinG: null, activeKcal: act ? act[1] : null, basalKcal: bas ? bas[1] : null,
       burnedKcal: act && bas ? act[1] + bas[1] : null, fitbitTotalKcal: num(fv("kcal")), steps: num(fv("steps")), incomplete: false, note: null, meals: [], workouts,
@@ -358,7 +358,7 @@ const bodyDays = [];
 }
 
 // 2b'. daily steps (Steps page): data/body/steps-history.md (Google Health daily totals, tools/steps_history.py) + the body
-// day files; a day keeps its highest total (a day's count only grows). The app adds corpo.json history/days on top.
+// day files; a day keeps its highest total (a day's count only grows). The app adds body.json history/days on top.
 const stepsHist = (() => {
   const m = new Map();
   const put = (date, v) => { if (typeof v !== "number" || !isFinite(v)) return; if (!m.has(date) || v > m.get(date)) m.set(date, v); };
@@ -420,7 +420,7 @@ for (const [f, tpl] of Object.entries(AREA_MODULES)) {
   writeFileSync(join(work, "data", "weekly.ts"), `// generated by build.mjs from data/happiness/weekly-summary.json, do not edit\nexport const WEEKLY: { week: string; from: string; to: string; generatedAt: string; conclusion: string[]; good: string[]; bad: string[]; improve: string[] } | null = ${JSON.stringify(v && { week: v.week, from: v.from, to: v.to, generatedAt: v.generatedAt, conclusion: v.conclusion, good: v.good, bad: v.bad, improve: v.improve })};\n`);
   console.log(`weekly summary: ${v ? v.week : "none"}`);
 }
-writeFileSync(join(work, "salute-full.tsx"), full);
+writeFileSync(join(work, "health-full.tsx"), full);
 // owner, areas and timezone for app.tsx / scores.ts (from config.local.yml life_app.*; no secret in here)
 writeFileSync(join(work, "life-config.ts"), `// generated by build.mjs from life_config.py, do not edit
 export const LIFE: { ownerName: string; ownerInitial: string; ownerWords: string[]; timezone: string; appName: string; desktop: { enabled: boolean; minWidth: number }; areas: { id: string; name: string; agents: string; weight: number; enabled: boolean }[] } = ${JSON.stringify({
@@ -428,7 +428,7 @@ export const LIFE: { ownerName: string; ownerInitial: string; ownerWords: string
   desktop: { enabled: CFG.desktop?.enabled !== false, minWidth: Math.max(600, CFG.desktop?.min_width || 1024) },
   areas: CFG.areas.map((a) => ({ id: a.id, name: a.name, agents: a.agents, weight: a.weight, enabled: a.enabled })) })};
 `);
-writeFileSync(join(work, "salute-core.tsx"), core);
+writeFileSync(join(work, "health-core.tsx"), core);
 const archive = readArchive(kb);
 writeFileSync(join(work, "archive-data.ts"), `// generated by build.mjs from data/health/records.md, vaccinations.md, data/body/labs (archive.mjs), do not edit\nexport const ARCHIVE: { items: unknown[]; vaccines: unknown[] } = ${JSON.stringify(archive)};\n`);
 console.log(`archive: ${archive.items.length} entries, ${archive.vaccines.length} vaccines`);
@@ -437,7 +437,7 @@ writeFileSync(join(work, "misure-data.ts"), `// generated by build.mjs from data
 console.log(`misure: ${misure.bp.rows.length} blood pressure readings, ${misure.waist.rows.length} waist measurements`);
 writeFileSync(join(work, "training-data.ts"), `// generated by build.mjs from data/training/*.md (training.mjs), do not edit\nexport const TRAINING: { logs: unknown[]; sessions: unknown[]; plans: unknown[] } = ${JSON.stringify({ logs: training.logs, sessions: training.sessions, plans: training.plans })};\n`);
 writeFileSync(join(work, "gen.ts"), genWith(histOld));
-// 3a. Body rolling history: score the DATA days (as the app does) + the older body days, merge into data/happiness/corpo-history.json.
+// 3a. Body rolling history: score the DATA days (as the app does) + the older body days, merge into data/happiness/body-history.json.
 // The current day is always refreshed; a past day is replaced only when the new row has at least as many section scores.
 {
   const hr = await esbuild.build({ entryPoints: [join(work, "history.ts")], bundle: true, format: "esm", platform: "node", write: false,
@@ -453,7 +453,7 @@ writeFileSync(join(work, "gen.ts"), genWith(histOld));
   const histRO = process.env.HAPPINESS_NO_COMMIT === "1" || process.env.LIFE_HEALTH_NO_WRITE === "1";
   if (!histRO && (!existsSync(HIST_FILE) || readFileSync(HIST_FILE, "utf8") !== histTxt)) writeFileSync(HIST_FILE, histTxt);
   writeFileSync(join(work, "gen.ts"), genWith(merged));
-  console.log(`corpo history: ${merged.length} days (${merged[0]?.date} .. ${merged[merged.length - 1]?.date})`);
+  console.log(`body history: ${merged.length} days (${merged[0]?.date} .. ${merged[merged.length - 1]?.date})`);
 }
 // 3b. the numbers the app shows (same scores.ts), for the MD recaps in data/happiness (tools/happiness.py recap)
 {
@@ -488,7 +488,7 @@ writeFileSync(join(work, "gen.ts"), genWith(histOld));
 // timezone, coach name and gym label for the health page (globals read by src/health/health-page.tsx)
 const AV = CFG.avatar;
 const avMime = AV && /\.png$/i.test(AV) ? "image/png" : "image/jpeg";
-const coach = (CFG.areas.find((a) => a.id === "corpo")?.agents || "").split(",")[0].trim() || "the coach";
+const coach = (CFG.areas.find((a) => a.id === "body")?.agents || "").split(",")[0].trim() || "the coach";
 writeFileSync(join(work, "avatar-init.js"), (AV && existsSync(AV)
   ? `globalThis.__SALUTE_AVATAR__ = "data:${avMime};base64,${readFileSync(AV).toString("base64")}";\n` : "globalThis.__SALUTE_AVATAR__ = null;\n")
   + `globalThis.__LIFE_TZ__ = ${JSON.stringify(CFG.timezone)};\nglobalThis.__LIFE_COACH__ = ${JSON.stringify(coach)};\nglobalThis.__LIFE_GYM__ = ${JSON.stringify(CFG.gym_label)};\n`);

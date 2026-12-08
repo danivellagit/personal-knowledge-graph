@@ -210,7 +210,7 @@ Three places, never only one of them in the runner (rule 7):
 
    - a durable fact about the owner (a preference, a habit, a date that matters to more than one agent) -> `data/_me.md`
    - a person, a company, a place, an event -> its own node in `data/people/`, `data/companies/`, `data/places/`, `data/events/` (through the graph tools)
-   - the Work area of the Life App (LinkedIn part) -> `data/happiness/lavoro.json` (only if the Life App is used)
+   - the Work area of the Life App (LinkedIn part) -> `data/happiness/work.json` (only if the Life App is used)
 
 ## Routines
 

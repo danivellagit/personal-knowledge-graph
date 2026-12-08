@@ -1,13 +1,13 @@
 {
  "updated": "2030-01-14",
- "status": "da seguire",
+ "status": "watch",
  "line": "Sample: one learning goal.",
  "source": "sample",
- "sfere": [
+ "spheres": [
   {
    "key": "studio",
    "name": "Study",
-   "status": "da seguire",
+   "status": "watch",
    "line": "Sample: 2 hours a week.",
    "steps": [
     "Half an hour today (sample)."

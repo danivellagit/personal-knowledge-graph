@@ -12,7 +12,7 @@ runner_id:            # the routine's id or folder on the runner, filled when cr
 <!-- A generic routine spec shipped with the template. When the owner creates it on a runner, keep this
      file as its mirror: same schedule and status, the saved prompt below (agents/README.md, rule 9). -->
 
-**Intent.** Update `data/happiness/medico.json` from facts with a source, validate, publish.
+**Intent.** Update `data/happiness/medical.json` from facts with a source, validate, publish.
 
 **When it stays silent.** Silent; reports only a failure.
 

@@ -12,42 +12,42 @@
 <rect x="64" y="312" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="331" r="6" fill="#16EC06"/>
 <text style="white-space:pre" x="100" y="336" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Body</text>
-<text style="white-space:pre" x="218" y="336" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">corpo.json</text>
+<text style="white-space:pre" x="218" y="336" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">body.json</text>
 <text style="white-space:pre" x="538" y="336" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">fitness-coach</text>
 <rect x="64" y="356" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="375" r="6" fill="#FF5A6E"/>
 <text style="white-space:pre" x="100" y="380" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Health</text>
-<text style="white-space:pre" x="218" y="380" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">medico.json</text>
+<text style="white-space:pre" x="218" y="380" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">medical.json</text>
 <text style="white-space:pre" x="538" y="380" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">health-advisor</text>
 <rect x="64" y="400" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="419" r="6" fill="#A98BFF"/>
 <text style="white-space:pre" x="100" y="424" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Mind</text>
-<text style="white-space:pre" x="218" y="424" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">mente.json</text>
+<text style="white-space:pre" x="218" y="424" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">mind.json</text>
 <text style="white-space:pre" x="538" y="424" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">psychologist</text>
 <rect x="64" y="444" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="463" r="6" fill="#2FA6DE"/>
 <text style="white-space:pre" x="100" y="468" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Work</text>
-<text style="white-space:pre" x="218" y="468" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">lavoro.json</text>
+<text style="white-space:pre" x="218" y="468" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">work.json</text>
 <text style="white-space:pre" x="538" y="468" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">linkedin-coach</text>
 <rect x="64" y="488" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="507" r="6" fill="#FFB020"/>
 <text style="white-space:pre" x="100" y="512" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Finances</text>
-<text style="white-space:pre" x="218" y="512" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">finanze.json</text>
+<text style="white-space:pre" x="218" y="512" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">finances.json</text>
 <text style="white-space:pre" x="538" y="512" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">accountant</text>
 <rect x="64" y="532" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="551" r="6" fill="#FF5E86"/>
 <text style="white-space:pre" x="100" y="556" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Relationships</text>
-<text style="white-space:pre" x="218" y="556" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">relazioni.json</text>
+<text style="white-space:pre" x="218" y="556" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">relationships.json</text>
 <text style="white-space:pre" x="538" y="556" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">best-friend</text>
 <rect x="64" y="576" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="595" r="6" fill="#00C98A"/>
 <text style="white-space:pre" x="100" y="600" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Growth</text>
-<text style="white-space:pre" x="218" y="600" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">crescita.json</text>
+<text style="white-space:pre" x="218" y="600" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">growth.json</text>
 <text style="white-space:pre" x="538" y="600" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">best-friend</text>
 <rect x="64" y="620" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="639" r="6" fill="#7BA1BB"/>
 <text style="white-space:pre" x="100" y="644" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="650" fill="#0B0E10">Life</text>
-<text style="white-space:pre" x="218" y="644" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">vita.json</text>
+<text style="white-space:pre" x="218" y="644" font-family="'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="500" fill="#3E474E">life.json</text>
 <text style="white-space:pre" x="538" y="644" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#3B2FA8" text-anchor="end">best-friend</text>
 <rect x="64" y="664" width="488" height="38" rx="10" fill="#F5F7F8"/>
 <circle cx="84" cy="683" r="6" fill="#0B0E10"/>

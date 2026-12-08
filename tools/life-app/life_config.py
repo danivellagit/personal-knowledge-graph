@@ -22,13 +22,13 @@ import config  # noqa: E402  (tools/config.py: env -> config.local.yml -> defaul
 
 AREAS = [
     # id, default display name, default role(s), data file(s)
-    ("corpo", "Body", "fitness-coach", ["corpo.json"]),
-    ("salute", "Health", "health-advisor, psychologist", ["medico.json", "mente.json"]),
-    ("lavoro", "Work", "linkedin-coach", ["lavoro.json"]),
-    ("finanze", "Finances", "accountant", ["finanze.json"]),
-    ("relazioni", "Relationships", "best-friend", ["relazioni.json"]),
-    ("crescita", "Growth", "best-friend", ["crescita.json"]),
-    ("vita", "Life", "best-friend", ["vita.json"]),
+    ("body", "Body", "fitness-coach", ["body.json"]),
+    ("health", "Health", "health-advisor, psychologist", ["medical.json", "mind.json"]),
+    ("work", "Work", "linkedin-coach", ["work.json"]),
+    ("finances", "Finances", "accountant", ["finances.json"]),
+    ("relationships", "Relationships", "best-friend", ["relationships.json"]),
+    ("growth", "Growth", "best-friend", ["growth.json"]),
+    ("life", "Life", "best-friend", ["life.json"]),
 ]
 
 
@@ -95,7 +95,7 @@ def resolve():
             "agents": str(g("areas.%s.agents" % aid, roles)),
             "weight": num(g("areas.%s.weight" % aid, 1), 1.0),
             # only the three "Altro" areas can be switched off; the others have their own tab in the app
-            "enabled": truthy(g("areas.%s.enabled" % aid, "true"), True) if aid in ("relazioni", "crescita", "vita") else True,
+            "enabled": truthy(g("areas.%s.enabled" % aid, "true"), True) if aid in ("relationships", "growth", "life") else True,
             "files": files,
         })
     wb_on = truthy(g("writeback.enabled", "false", "LIFE_APP_WRITEBACK"))

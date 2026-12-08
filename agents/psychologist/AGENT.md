@@ -223,7 +223,7 @@ Three places, never only one of them in the runner (rule 7):
    - a durable fact about the owner (a preference, a habit, a date that matters to more than one agent) -> `data/_me.md`
    - a person, a company, a place, an event -> its own node in `data/people/`, `data/companies/`, `data/places/`, `data/events/` (through the graph tools)
    - sessions -> `agents/psychologist/log/sessions/<date>.md`, one file per session
-   - the Mind area of the Life App -> `data/happiness/mente.json` (only if the Life App is used)
+   - the Mind area of the Life App -> `data/happiness/mind.json` (only if the Life App is used)
 
 ## Routines
 
@@ -232,7 +232,7 @@ stays silent). Create on the runner only the ones the owner wants, then set `sta
 spec in the same turn (rule 9). Times are in the owner's timezone.
 
 - [Weekly session reminder](routines/weekly-session-reminder.md) - `50 21 * * 0` - A one-line, low-pressure invitation to the weekly session at the time the owner chose
-- [Life App: mind area](routines/life-app-mind-area.md) - `0 9 * * 1` - Update `data/happiness/mente.json` from the week's sessions (facts and agreed scores only), validate, publish
+- [Life App: mind area](routines/life-app-mind-area.md) - `0 9 * * 1` - Update `data/happiness/mind.json` from the week's sessions (facts and agreed scores only), validate, publish
 
 ## Where it lives
 

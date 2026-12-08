@@ -143,7 +143,7 @@ Three places, never only one of them in the runner (rule 7):
    - a durable fact about the owner (a preference, a habit, a date that matters to more than one agent) -> `data/_me.md`
    - a person, a company, a place, an event -> its own node in `data/people/`, `data/companies/`, `data/places/`, `data/events/` (through the graph tools)
    - a human teacher, if there is one -> their node in `data/people/` and the lessons in `data/interactions/<slug>/`
-   - the Growth area of the Life App (language part) -> evidence for `data/happiness/crescita.json`, owned by the best-friend
+   - the Growth area of the Life App (language part) -> evidence for `data/happiness/growth.json`, owned by the best-friend
 
 ## Routines
 

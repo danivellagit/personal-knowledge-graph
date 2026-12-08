@@ -23,7 +23,7 @@ def hm(m):
     return "%02d:%02d" % (m // 60, m % 60)
 
 
-def corpo(today, R):
+def body(today, R):
     days = []
     for i in range(6, -1, -1):
         d = today - dt.timedelta(days=i)
@@ -37,11 +37,11 @@ def corpo(today, R):
         ]
         workouts = []
         if i in (5, 2):
-            workouts.append({"time": "18:30", "name": "Gym (sample)", "status": "fatto", "detail": "Sample workout", "kind": "palestra", "kcal": 320, "durationMin": 55, "avgHr": 118})
+            workouts.append({"time": "18:30", "name": "Gym (sample)", "status": "done", "detail": "Sample workout", "kind": "palestra", "kcal": 320, "durationMin": 55, "avgHr": 118})
         if i == 3:
-            workouts.append({"time": "19:00", "name": "Tennis (sample)", "status": "fatto", "detail": "Sample match", "kind": "tennis", "kcal": 480, "durationMin": 75, "avgHr": 132})
+            workouts.append({"time": "19:00", "name": "Tennis (sample)", "status": "done", "detail": "Sample match", "kind": "tennis", "kcal": 480, "durationMin": 75, "avgHr": 132})
         if live:
-            workouts.append({"time": "19:00", "name": "Gym (sample)", "status": "pianificato", "detail": "Scheduled", "kind": "palestra"})
+            workouts.append({"time": "19:00", "name": "Gym (sample)", "status": "planned", "detail": "Scheduled", "kind": "palestra"})
         prot = sum(m["protein"] for m in meals) or None
         days.append({
             "date": iso(d), "eatenKcal": sum(m["kcal"] for m in meals) or None, "proteinG": prot,
@@ -77,7 +77,7 @@ def corpo(today, R):
     }
 
 
-def medico(today):
+def medical(today):
     lab = iso(today - dt.timedelta(days=120))
     item = lambda n, v, u, ref, lo, hi, mn, mx: {"name": n, "value": str(v), "unit": u, "ref": ref, "status": "ok",
                                                   "bar": {"v": v, "lo": lo, "hi": hi, "min": mn, "max": mx}}
@@ -88,13 +88,13 @@ def medico(today):
                    {"title": "Lipids", "items": [item("Total cholesterol", 180, "mg/dL", "≤ 190", None, 190, 100, 260),
                                                  item("HDL cholesterol", 55, "mg/dL", "≥ 40", 40, None, 20, 90)]}],
         "watch": "Sample values: replace them with your latest report.",
-        "checks": [{"title": "Sample check-up", "sub": "One line for each check-up to do", "due": iso(today + dt.timedelta(days=30)), "dueText": "within a month", "status": "da fare"},
-                   {"title": "Dentist (sample)", "sub": "Once a year", "due": None, "dueText": "every year", "status": "proposto"}],
+        "checks": [{"title": "Sample check-up", "sub": "One line for each check-up to do", "due": iso(today + dt.timedelta(days=30)), "dueText": "within a month", "status": "to-do"},
+                   {"title": "Dentist (sample)", "sub": "Once a year", "due": None, "dueText": "every year", "status": "proposed"}],
         "meds": [], "visits": [], "family": "Sample: no family history entered.",
     }
 
 
-def sfera(key, name, status, line, step):
+def sphere(key, name, status, line, step):
     return {"key": key, "name": name, "status": status, "line": line, "steps": [step]}
 
 
@@ -192,31 +192,31 @@ def main():
     R2 = random.Random(int(today.strftime("%Y%m%d")) + 1)   # own stream: adding data files never changes the older ones
     d0 = iso(today)
     files = {
-        "corpo": corpo(today, R),
-        "medico": medico(today),
-        "mente": {"updated": d0, "status": "bene", "line": "Sample: one line on how you are, only what you choose to share.", "tip": None},
-        "lavoro": {"updated": d0, "priorita": {"status": "da seguire", "line": "Sample: three clear priorities for the week.", "steps": ["Pick priority number one (sample)."], "source": "sample"},
+        "body": body(today, R),
+        "medical": medical(today),
+        "mind": {"updated": d0, "status": "good", "line": "Sample: one line on how you are, only what you choose to share.", "tip": None},
+        "work": {"updated": d0, "verdict": {"status": "watch", "line": "Sample: three clear priorities for the week.", "steps": ["Pick priority number one (sample)."], "source": "sample"},
                    "tip": "Block two hours for priority number one (sample).", "source": "sample",
-                   "priorities": [{"rank": 1, "titolo": "Sample project", "status": "da seguire", "line": "In progress", "q4": None, "next": "Sample next step", "quando": iso(today + dt.timedelta(days=4)), "source": "sample"}],
-                   "sfere": [sfera("clienti", "Clients", "bene", "Sample: good relationships.", "A sample call."),
-                             sfera("team", "Team", "da seguire", "Sample: alignment to improve.", "A sample 1:1.")],
-                   "wins": [{"titolo": "Sample win", "data": iso(today - dt.timedelta(days=2)), "source": "sample"}],
-                   "soddisfazione": None, "linkedin": None, "openLoops": ["Sample open item"],
+                   "priorities": [{"rank": 1, "title": "Sample project", "status": "watch", "line": "In progress", "q4": None, "next": "Sample next step", "when": iso(today + dt.timedelta(days=4)), "source": "sample"}],
+                   "spheres": [sphere("clienti", "Clients", "good", "Sample: good relationships.", "A sample call."),
+                             sphere("team", "Team", "watch", "Sample: alignment to improve.", "A sample 1:1.")],
+                   "wins": [{"title": "Sample win", "date": iso(today - dt.timedelta(days=2)), "source": "sample"}],
+                   "satisfaction": None, "linkedin": None, "openLoops": ["Sample open item"],
                    "events": [{"date": iso(today + dt.timedelta(days=3)), "time": "10:00", "name": "Sample meeting"}]},
-        "finanze": {"updated": d0, "spese": None, "margine": None,
-                    "verdict": {"status": "bene", "line": "Sample: no urgent deadlines.", "steps": ["Check this month's deadlines (sample)."]}},
-        "relazioni": {"updated": d0, "source": "sample",
-                      "sfere": [sfera("famiglia", "Family", "bene", "Sample: talked this week.", "A sample phone call."),
-                                sfera("amici", "Friends", "da seguire", "Sample: little time together.", "Suggest a dinner (sample).")]},
-        "crescita": {"updated": d0, "status": "da seguire", "line": "Sample: one learning goal.", "source": "sample",
-                     "sfere": [sfera("studio", "Study", "da seguire", "Sample: 2 hours a week.", "Half an hour today (sample).")]},
-        "vita": {"updated": d0, "status": "bene", "line": "Sample: time for yourself.", "source": "sample",
-                 "sfere": [sfera("hobby", "Hobbies", "bene", "Sample: one active hobby.", "Plan the weekend (sample).")],
-                 "todo": [{"titolo": "Sample to-do", "quando": "this week", "data": iso(today + dt.timedelta(days=5)), "priorita": "media", "fonte": "personal-tasks"}]},
+        "finances": {"updated": d0, "expenses": None, "runway": None,
+                    "verdict": {"status": "good", "line": "Sample: no urgent deadlines.", "steps": ["Check this month's deadlines (sample)."]}},
+        "relationships": {"updated": d0, "source": "sample",
+                      "spheres": [sphere("famiglia", "Family", "good", "Sample: talked this week.", "A sample phone call."),
+                                sphere("amici", "Friends", "watch", "Sample: little time together.", "Suggest a dinner (sample).")]},
+        "growth": {"updated": d0, "status": "watch", "line": "Sample: one learning goal.", "source": "sample",
+                     "spheres": [sphere("studio", "Study", "watch", "Sample: 2 hours a week.", "Half an hour today (sample).")]},
+        "life": {"updated": d0, "status": "good", "line": "Sample: time for yourself.", "source": "sample",
+                 "spheres": [sphere("hobby", "Hobbies", "good", "Sample: one active hobby.", "Plan the weekend (sample).")],
+                 "todo": [{"title": "Sample to-do", "when": "this week", "date": iso(today + dt.timedelta(days=5)), "priority": "medium", "source": "personal-tasks"}]},
         "stress-history": stress_history(today, R2),
         "body-signal": body_signal(today, R2),
         "night-factors": night_factors(today, R2),
-        "corpo-history": [],
+        "body-history": [],
         "life-health-history": [],
         "weekly-summary": {"week": today.strftime("%G-W%V"), "from": iso(today - dt.timedelta(days=today.weekday() + 7)),
                            "to": iso(today - dt.timedelta(days=today.weekday() + 1)), "generatedAt": d0 + "T08:00",

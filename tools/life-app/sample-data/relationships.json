@@ -1,11 +1,11 @@
 {
  "updated": "2030-01-14",
  "source": "sample",
- "sfere": [
+ "spheres": [
   {
    "key": "famiglia",
    "name": "Family",
-   "status": "bene",
+   "status": "good",
    "line": "Sample: talked this week.",
    "steps": [
     "A sample phone call."
@@ -14,7 +14,7 @@
   {
    "key": "amici",
    "name": "Friends",
-   "status": "da seguire",
+   "status": "watch",
    "line": "Sample: little time together.",
    "steps": [
     "Suggest a dinner (sample)."

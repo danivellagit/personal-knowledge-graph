@@ -102,7 +102,7 @@
     </div>
   );
   // Waist: a block of the Body > Weight page (waist goes with the weight, not in Medical)
-  const giroVitaBlock = (
+  const giroLifeBlock = (
     <>
       {sectionTitle("Waist", misLastW ? <span style={lbl}>last {hShort(misLastW.date)}</span> : null)}
       {misLastW ? (

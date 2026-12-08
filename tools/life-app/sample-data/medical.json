@@ -69,14 +69,14 @@
    "sub": "One line for each check-up to do",
    "due": "2030-02-13",
    "dueText": "within a month",
-   "status": "da fare"
+   "status": "to-do"
   },
   {
    "title": "Dentist (sample)",
    "sub": "Once a year",
    "due": null,
    "dueText": "every year",
-   "status": "proposto"
+   "status": "proposed"
   }
  ],
  "meds": [],

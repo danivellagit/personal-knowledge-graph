@@ -247,9 +247,9 @@ Agent memory files link to it with `person: "[[_me]]"` so they are never orphans
    never force). One agent's leftovers then never block another's pull.
 
 8. **The Life App data rule** (only if you use `tools/life-app/`). Each life area has one owner
-   agent and one file in `data/happiness/`: `corpo.json` (fitness-coach), `medico.json`
-   (health-advisor), `mente.json` (psychologist), `lavoro.json` (linkedin-coach, or your own work agent),
-   `finanze.json` (accountant), `relazioni.json` / `crescita.json` / `vita.json` (best-friend), plus
+   agent and one file in `data/happiness/`: `body.json` (fitness-coach), `medical.json`
+   (health-advisor), `mind.json` (psychologist), `work.json` (linkedin-coach, or your own work agent),
+   `finances.json` (accountant), `relationships.json` / `growth.json` / `life.json` (best-friend), plus
    `weekly-summary.json` (whoever writes the Monday recap). An agent writes ONLY its own file, only
    facts it has a source for (the sample values are fake: replace them, never extend them), and
    after writing runs `python3 tools/happiness.py validate` and then `bash tools/life-app/publish.sh`.

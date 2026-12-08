@@ -235,13 +235,11 @@ Each role comes with:
 | area (tab) | data file in `data/happiness/` | default owner |
 | --- | --- | --- |
 | Home: the Life Health ring and the weekly picture | `weekly-summary.json`, `life-health-history.json` | whoever writes the Monday recap |
-| Body: calories, steps, sleep, training, trends | `corpo.json` (+ `corpo-history.json`) | fitness-coach |
-| Health: labs, check-ups, pills, mind | `medico.json`, `mente.json` | health-advisor, psychologist |
-| Work | `lavoro.json` | linkedin-coach (or your own work agent) |
-| Finances | `finanze.json` | accountant |
-| More: Relationships, Growth, Life | `relazioni.json`, `crescita.json`, `vita.json` | best-friend |
-
-The UI is English. The data file names and ids (`corpo`, `salute`, `lavoro` ...) and a few status values inside the JSON (`bene`, `da seguire`, `critico` ...) are stable keys from the first version; the app shows English labels for them.
+| Body: calories, steps, sleep, training, trends | `body.json` (+ `body-history.json`) | fitness-coach |
+| Health: labs, check-ups, pills, mind | `medical.json`, `mind.json` | health-advisor, psychologist |
+| Work | `work.json` | linkedin-coach (or your own work agent) |
+| Finances | `finances.json` | accountant |
+| More: Relationships, Growth, Life | `relationships.json`, `growth.json`, `life.json` | best-friend |
 
 On a wide screen (1024 px and up by default), the app switches to a **desktop layout** with a left sidebar and multi-column pages:
 

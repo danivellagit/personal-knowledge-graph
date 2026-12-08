@@ -13,9 +13,9 @@ export function misurePatches(patch, here) {
   const m = /\/\/ ==== FRAGMENT: misure ====\n([\s\S]*)$/.exec(src); if (!m) throw new Error("fragment misure");
   patch("misure screen type", '| { kind: "archive" } | null;', '| { kind: "archive" } | { kind: "pressione" } | null;');
   patch("misure fragment", "\n  // =================== PAST VISITS ===================\n", "\n" + m[1] + "\n  // =================== PAST VISITS ===================\n");
-  patch("misure medico row", '    { key: "labs", icon: ic("pulse", K.t2, 22), title: "Blood draws",',
+  patch("misure medical row", '    { key: "labs", icon: ic("pulse", K.t2, 22), title: "Blood draws",',
     '    { key: "pressione", icon: ic("heart", K.t2, 22), title: "Blood pressure", sub: misAll ? `${misAll.sys}/${misAll.dia} 7-day average` : misLastBp ? `Last: ${misLastBp.sys}/${misLastBp.dia}` : "To measure", s: { kind: "pressione" }, show: true },\n    { key: "labs", icon: ic("pulse", K.t2, 22), title: "Blood draws",');
   // Waist inside the Body > Weight page (pesoPage, added by build.mjs "peso page"), after the weigh-ins list
-  patch("waist in Weight", '      {sectionTitle("Body composition")}\n', "      {giroVitaBlock}\n" + '      {sectionTitle("Body composition")}\n');
+  patch("waist in Weight", '      {sectionTitle("Body composition")}\n', "      {giroLifeBlock}\n" + '      {sectionTitle("Body composition")}\n');
   patch("misure screen content", 'screen.kind === "archive" ? archiveScreen :', 'screen.kind === "archive" ? archiveScreen : screen.kind === "pressione" ? pressioneScreen :');
 }

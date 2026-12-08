@@ -226,7 +226,7 @@ Three places, never only one of them in the runner (rule 7):
    - a durable fact about the owner (a preference, a habit, a date that matters to more than one agent) -> `data/_me.md`
    - a person, a company, a place, an event -> its own node in `data/people/`, `data/companies/`, `data/places/`, `data/events/` (through the graph tools)
    - money facts that other areas need -> `data/finance/` nodes (structure only in the template)
-   - the Money area of the Life App -> `data/happiness/finanze.json` (only if the Life App is used)
+   - the Money area of the Life App -> `data/happiness/finances.json` (only if the Life App is used)
 
 ## Routines
 

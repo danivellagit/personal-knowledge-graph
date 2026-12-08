@@ -244,7 +244,7 @@ Three places, never only one of them in the runner (rule 7):
    - a person, a company, a place, an event -> its own node in `data/people/`, `data/companies/`, `data/places/`, `data/events/` (through the graph tools)
    - birthdays, how the owner knows someone, what is going on with them -> the person's node in `data/people/`
    - plans and events -> `data/events/`
-   - the Relationships, Growth and Life areas of the Life App -> `data/happiness/relazioni.json`, `crescita.json`, `vita.json` (only if the Life App is used)
+   - the Relationships, Growth and Life areas of the Life App -> `data/happiness/relationships.json`, `growth.json`, `life.json` (only if the Life App is used)
 
 ## Routines
 

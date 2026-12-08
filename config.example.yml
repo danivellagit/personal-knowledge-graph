@@ -170,9 +170,9 @@ life_app:
   #   branch: "main"
   #   token_file: "~/.secrets/life-log-token"   # fine-grained token, Contents read/write on that repo ONLY
   # areas:                              # ids are fixed; name, agents (role or persona names), weight in the total
-  #   lavoro:
+  #   work:
   #     name: "Work"
   #     agents: "linkedin-coach"
   #     weight: 1                       # 0 = shown but not counted in Life Health
-  #   vita:
-  #     enabled: true                   # only relazioni, crescita, vita can be switched off
+  #   life:
+  #     enabled: true                   # only relationships, growth, life can be switched off

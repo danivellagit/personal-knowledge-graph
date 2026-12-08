@@ -1,7 +1,7 @@
 {
  "updated": "2030-01-14",
- "priorita": {
-  "status": "da seguire",
+ "verdict": {
+  "status": "watch",
   "line": "Sample: three clear priorities for the week.",
   "steps": [
    "Pick priority number one (sample)."
@@ -13,20 +13,20 @@
  "priorities": [
   {
    "rank": 1,
-   "titolo": "Sample project",
-   "status": "da seguire",
+   "title": "Sample project",
+   "status": "watch",
    "line": "In progress",
    "q4": null,
    "next": "Sample next step",
-   "quando": "2030-01-18",
+   "when": "2030-01-18",
    "source": "sample"
   }
  ],
- "sfere": [
+ "spheres": [
   {
    "key": "clienti",
    "name": "Clients",
-   "status": "bene",
+   "status": "good",
    "line": "Sample: good relationships.",
    "steps": [
     "A sample call."
@@ -35,7 +35,7 @@
   {
    "key": "team",
    "name": "Team",
-   "status": "da seguire",
+   "status": "watch",
    "line": "Sample: alignment to improve.",
    "steps": [
     "A sample 1:1."
@@ -44,12 +44,12 @@
  ],
  "wins": [
   {
-   "titolo": "Sample win",
-   "data": "2030-01-12",
+   "title": "Sample win",
+   "date": "2030-01-12",
    "source": "sample"
   }
  ],
- "soddisfazione": null,
+ "satisfaction": null,
  "linkedin": null,
  "openLoops": [
   "Sample open item"

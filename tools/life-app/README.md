@@ -8,11 +8,11 @@ an app; without the password the site is noise.
 | tab / area | data file in `data/happiness/` | default owner (role) |
 | --- | --- | --- |
 | Home: Life Health ring, the weekly picture | `weekly-summary.json`, `life-health-history.json` | whoever writes the Monday recap |
-| Body: calories, steps, sleep, training, body trends | `corpo.json` (+ `corpo-history.json`) | fitness-coach |
-| Health: labs, check-ups, pills, mind | `medico.json`, `mente.json` | health-advisor, psychologist |
-| Work | `lavoro.json` | linkedin-coach |
-| Finances | `finanze.json` (+ `data/finance/scadenzario.md` deadlines if present) | accountant |
-| More: Relationships, Growth, Life | `relazioni.json`, `crescita.json`, `vita.json` | best-friend |
+| Body: calories, steps, sleep, training, body trends | `body.json` (+ `body-history.json`) | fitness-coach |
+| Health: labs, check-ups, pills, mind | `medical.json`, `mind.json` | health-advisor, psychologist |
+| Work | `work.json` | linkedin-coach |
+| Finances | `finances.json` (+ `data/finance/scadenzario.md` deadlines if present) | accountant |
+| More: Relationships, Growth, Life | `relationships.json`, `growth.json`, `life.json` | best-friend |
 
 The app's wording is English (area names, labels); the area names, the agent names and the app name are
 yours to change in `config.local.yml`.
@@ -78,7 +78,7 @@ in the app), `weight` in the Life Health total, `enabled` (Relationships, Growth
 - `life_app.hooks.hair_photos`: an ES module that exports `writeHairInit(workDir)`, writes
   `<workDir>/hair-init.js` (`globalThis.__SALUTE_HAIR_PHOTOS__ = [{ date, n, dataUrl, pinned? }]`) and returns how many
   photos it embedded. The photos end up only inside the ciphertext. Without a hook the Photos view (shown when
-  `medico.json` has a `hair` block: therapy, supply, photo protocol, all names from the data) shows placeholders.
+  `medical.json` has a `hair` block: therapy, supply, photo protocol, all names from the data) shows placeholders.
 - `life_app.health_page`: build from a health page kept somewhere else (e.g. a page your agents edit in another tool);
   the build adds the `TZ` / `COACH` / `GYM` declarations if that page does not have them.
 - A private instance that keeps everything in git can put the same `life_app:` block in a committed
