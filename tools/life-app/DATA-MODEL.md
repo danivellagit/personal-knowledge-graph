@@ -104,7 +104,7 @@ checks:
     sub: str
     due: date | null
     dueText: str
-    status: one of: "undecided", "to-do", "optional", "waiting", "in-progress", "proposed"
+    status: one of: "in-progress", "optional", "proposed", "to-do", "undecided", "waiting"
 meds:
   - (list of)
     name: str
@@ -163,7 +163,7 @@ pills?: (or null)
     - (list of)
       date: date
       status: one of: "cleared", "missed", "taken"
-      slot?: one of: "morning", "evening" | null
+      slot?: one of: "evening", "morning" | null
       at?: str | null
       by?: str
       note?: str
@@ -174,7 +174,7 @@ pills?: (or null)
 
 ```
 updated: date
-status: one of: "good", "critical", "watch"
+status: one of: "critical", "good", "watch"
 line: str
 tip?: str | null   (or null)
 ```
@@ -183,7 +183,7 @@ tip?: str | null   (or null)
 
 ```
 updated: date
-status: one of: "good", "critical", "watch"
+status: one of: "critical", "good", "watch"
 line: str
 tip?: str | null
 source?: str
@@ -191,7 +191,7 @@ spheres?:
   - (list of)
     key: str
     name: str
-    status: one of: "good", "critical", "watch"
+    status: one of: "critical", "good", "watch"
     score?: num
     line: str
     steps:
@@ -200,8 +200,8 @@ todo?:
   - (list of)
     title: str
     when: str | null
-    data?: date | null
-    priorita: one of: "high", "low", "medium" | null
+    date?: date | null
+    priority: one of: "high", "low", "medium" | null
     source: one of: "open-loops", "personal-tasks"   (or null)
 ```
 
@@ -209,7 +209,7 @@ todo?:
 
 ```
 updated: date
-status: one of: "good", "critical", "watch"
+status: one of: "critical", "good", "watch"
 line: str
 tip?: str | null
 source?: str
@@ -217,7 +217,7 @@ spheres?:
   - (list of)
     key: str
     name: str
-    status: one of: "good", "critical", "watch"
+    status: one of: "critical", "good", "watch"
     score?: num
     line: str
     steps:
@@ -232,8 +232,8 @@ goals?:
 
 ```
 updated: date
-priorita: (or null)
-  status: one of: "good", "critical", "watch"
+verdict: (or null)
+  status: one of: "critical", "good", "watch"
   line: str
   steps:
     [ str, … ]
@@ -244,7 +244,7 @@ priorities?:
   - (list of)
     rank: int
     title: str
-    status: one of: "good", "critical", "watch"
+    status: one of: "critical", "good", "watch"
     line: str
     q4: str | null
     next: str | null
@@ -254,7 +254,7 @@ spheres?:
   - (list of)
     key: str
     name: str
-    status: one of: "good", "critical", "watch"
+    status: one of: "critical", "good", "watch"
     score?: num
     line: str
     steps:
@@ -262,10 +262,10 @@ spheres?:
 wins?:
   - (list of)
     title: str
-    data: date | null
+    date: date | null
     source: str
 satisfaction: (or null)
-  status: one of: "good", "critical", "watch"
+  status: one of: "critical", "good", "watch"
   line: str
 linkedin: (or null)
   week: date
@@ -296,7 +296,7 @@ runway: (or null)
   updated: date
   months: num
 verdict: (or null)
-  status: one of: "good", "critical", "watch"
+  status: one of: "critical", "good", "watch"
   line: str
   steps:
     [ str, … ]
@@ -311,7 +311,7 @@ spheres:
   - (list of)
     key: str
     name: str
-    status: one of: "good", "critical", "watch"
+    status: one of: "critical", "good", "watch"
     score?: num
     line: str
     steps:

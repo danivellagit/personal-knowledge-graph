@@ -2066,7 +2066,7 @@ export default function App() {
   );
   const actRows = (x: Day, withDate = false) => x.workouts.map((w: Workout, i: number) => {
     const s = actStrain(w), k = kindOf(w);
-    const sub = [withDate ? shortDay(x.date) : "", w.time, isNum(w.durationMin) ? `${w.durationMin} min` : "", isNum(w.avgHr) ? `FC ${w.avgHr}` : "", w.status === "planned" ? "planned" : ""].filter(Boolean).join(" · ");
+    const sub = [withDate ? shortDay(x.date) : "", w.time, isNum(w.durationMin) ? `${w.durationMin} min` : "", isNum(w.avgHr) ? `HR ${w.avgHr}` : "", w.status === "planned" ? "planned" : ""].filter(Boolean).join(" · ");
     return listRow(`${x.date}w${i}`, s !== null ? box(fmt(s), KIND_NAME[k] ?? "", K.strain) : box("—", KIND_NAME[k] ?? "", K.strain, false), w.name, sub, () => open({ kind: "act", key: `${x.date}w${i}` }), i === x.workouts.length - 1);
   });
   const mealRows = (x: Day) => x.meals.map((m: Meal, i: number) =>
@@ -2565,7 +2565,7 @@ export default function App() {
         <div style={{ ...card, padding: "4px 16px" }}>
           {fitWeek.slice().reverse().map((e, i, arr) => {
             const k = kindOf(e.w), s = actStrain(e.w);
-            const sub = [shortDay(e.date), isNum(e.w.durationMin) ? `${e.w.durationMin} min` : "", isNum(e.w.kcal) ? `${Math.round(e.w.kcal)} kcal` : "", isNum(e.w.avgHr) ? `FC ${e.w.avgHr}` : "", e.w.partners ?? ""].filter(Boolean).join(" · ");
+            const sub = [shortDay(e.date), isNum(e.w.durationMin) ? `${e.w.durationMin} min` : "", isNum(e.w.kcal) ? `${Math.round(e.w.kcal)} kcal` : "", isNum(e.w.avgHr) ? `HR ${e.w.avgHr}` : "", e.w.partners ?? ""].filter(Boolean).join(" · ");
             return listRow(e.key, s !== null ? box(fmt(s), KIND_NAME[k] ?? "", K.strain) : box("—", KIND_NAME[k] ?? "", K.strain, false), e.w.name, sub, () => open({ kind: "act", key: e.key }), i === arr.length - 1);
           })}
         </div>
@@ -2731,7 +2731,7 @@ export default function App() {
         </div>
         {prev.length ? listCard("Recent matches", <span style={lbl}>{prev.length}</span>, prev.slice(0, 5).map((e, i) => {
           const s = actStrain(e.w);
-          return listRow(`pm${e.key}`, s !== null ? box(fmt(s), "effort", K.strain) : box("—", "effort", K.strain, false), e.w.name, [shortDay(e.date), e.w.time, isNum(e.w.durationMin) ? `${e.w.durationMin} min` : "", isNum(e.w.avgHr) ? `FC ${e.w.avgHr}` : ""].filter(Boolean).join(" · "), () => open({ kind: "act", key: e.key }), i === Math.min(prev.length, 5) - 1);
+          return listRow(`pm${e.key}`, s !== null ? box(fmt(s), "effort", K.strain) : box("—", "effort", K.strain, false), e.w.name, [shortDay(e.date), e.w.time, isNum(e.w.durationMin) ? `${e.w.durationMin} min` : "", isNum(e.w.avgHr) ? `HR ${e.w.avgHr}` : ""].filter(Boolean).join(" · "), () => open({ kind: "act", key: e.key }), i === Math.min(prev.length, 5) - 1);
         })) : null}
       </div>
     );
