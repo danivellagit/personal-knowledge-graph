@@ -941,7 +941,7 @@ export default function App() {
   return (
     <div className="wb-root" style={{ position: "fixed", inset: 0, height: "var(--app-h, 100vh)", background: K.bg, color: K.t1, fontFamily: FONT, overflow: "hidden" }}>
       <div ref={scroller} className="wb-view" style={{ position: "absolute", inset: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(var(--dock-h, 74px) + 28px)", boxSizing: "border-box" } as CSSProperties}>
-        <div style={{ maxWidth: 440, margin: "0 auto" }}>{screen}</div>
+        <div style={{ width: "100%", maxWidth: 440, minWidth: 0, margin: "0 auto", boxSizing: "border-box" }}>{screen}</div>
       </div>
       <nav className="wb-dock" style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 8, boxSizing: "border-box", padding: "4px 8px max(8px, var(--sa-b, env(safe-area-inset-bottom, 0px)))", background: K.bg, borderTop: `1px solid ${K.line}` }}>
         <div style={{ display: "flex", maxWidth: 440, margin: "0 auto" }}>

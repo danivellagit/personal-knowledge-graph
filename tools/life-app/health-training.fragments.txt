@@ -25,7 +25,9 @@
   const exOfW = (date: string, w: Workout): TEx[] => { const l = logOf(date, w); return l ? l.exercises : (w.exercises ?? []).map((e: string) => ({ name: e, sets: null, reps: null, kg: null, note: null })); };
   const kgTxt = (e: TEx) => (isNum(e.kg) ? `${e.approx ? "~" : ""}${fmt(e.kg)} kg` : "");
   const doseTxt = (e: TEx) => (isNum(e.sets) && isNum(e.reps) ? `${e.sets}×${e.reps}` : isNum(e.sets) ? `${e.sets} sets` : isNum(e.reps) ? `${e.reps} reps` : "");
-  const exRight = (e: TEx) => [doseTxt(e), kgTxt(e)].filter(Boolean).join(" · ") || e.note || "";
+  // dose and load only. A free-text note is not a side column: nowrap there widens the Body scroller past the phone.
+  const exRight = (e: TEx) => [doseTxt(e), kgTxt(e)].filter(Boolean).join(" · ");
+  const wrapLine: CSSProperties = { minWidth: 0, maxWidth: "100%", whiteSpace: "normal", overflowWrap: "break-word" };
   const lastLift = (name: string, before: string) => LIFTS.filter((l) => exKey(l.ex) === exKey(name) && l.date < before).sort((a, b) => (a.date < b.date ? -1 : 1)).pop() ?? null;
   const planTpl = (p: Plan) => {
     if (!isGym(p.kind) || isMatch(p.kind, p.name)) return null;
@@ -41,19 +43,19 @@
     <div style={{ ...row, justifyContent: "space-between", padding: "14px 0 4px" }}><span style={capSm}>{t}</span>{right ? <span style={capSm}>{right}</span> : null}</div>
   );
   const exLines = (list: TEx[], plan?: { date: string; ticks: Set<string> }) => (
-    <div style={{ ...st(0), paddingLeft: 56 }}>
+    <div style={{ ...st(0), paddingLeft: 56, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
       {list.map((e, i) => {
         const lt = plan ? lastLift(e.name, plan.date) : null, on = plan ? plan.ticks.has(exKey(e.name)) : false;
-        const right = plan ? (lt ? `${fmt(lt.kg)} kg` : isNum(e.sets) || isNum(e.reps) ? "—" : "") : exRight(e);
-        const sub = plan ? doseTxt(e) || e.note || "" : "";
+        const metric = plan ? (lt ? `${fmt(lt.kg)} kg` : isNum(e.sets) || isNum(e.reps) ? "—" : "") : exRight(e);
+        const sub = plan ? doseTxt(e) || e.note || "" : (metric ? "" : e.note || "");
         return (
-          <div key={i} style={{ ...row, gap: 10, padding: "8px 0", borderTop: i ? `1px solid ${K.line}` : "none" }}>
-            {plan ? <span aria-label={on ? "done" : "to-do"} style={{ width: 18, height: 18, borderRadius: 9, flex: "0 0 auto", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", background: on ? K.up : "transparent", border: on ? "none" : `1.5px solid ${K.t3}` }}>{on ? ic("check", K.bg, 12, 3) : null}</span> : null}
-            <div style={{ ...st(0), flex: 1 }}>
-              <span style={{ ...ell, fontSize: 14, lineHeight: "19px", color: on ? K.t3 : K.t1 }}>{e.name}</span>
-              {sub ? <span style={{ ...ell, ...lbl }}>{sub}</span> : null}
+          <div key={i} style={{ ...row, alignItems: "flex-start", gap: 10, padding: "8px 0", borderTop: i ? `1px solid ${K.line}` : "none", minWidth: 0, maxWidth: "100%" }}>
+            {plan ? <span aria-label={on ? "done" : "to-do"} style={{ width: 18, height: 18, borderRadius: 9, flex: "0 0 auto", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1, background: on ? K.up : "transparent", border: on ? "none" : `1.5px solid ${K.t3}` }}>{on ? ic("check", K.bg, 12, 3) : null}</span> : null}
+            <div style={{ ...st(2), flex: "1 1 auto", minWidth: 0 }}>
+              <span style={{ ...wrapLine, fontSize: 14, lineHeight: "19px", color: on ? K.t3 : K.t1 }}>{e.name}</span>
+              {sub ? <span style={{ ...wrapLine, ...lbl }}>{sub}</span> : null}
             </div>
-            <span style={{ ...lbl, color: K.t2, flex: "0 0 auto", whiteSpace: "nowrap" }}>{right}</span>
+            {metric ? <span style={{ ...lbl, color: K.t2, flex: "0 1 auto", minWidth: 0, maxWidth: "46%", textAlign: "right", whiteSpace: "normal", overflowWrap: "break-word" }}>{metric}</span> : null}
           </div>
         );
       })}
@@ -70,9 +72,9 @@
       <div key={key} style={{ borderTop: `1px solid ${K.line}` }}>
         <button aria-label={`Training ${w.name}`} aria-expanded={ex.length ? isOpen : undefined} onClick={() => (ex.length ? setExOpen(isOpen ? null : key) : open({ kind: "act", key }))} style={{ ...btn, ...row, width: "100%", padding: "12px 0" }}>
           {kindBadge(k)}
-          <div style={{ ...st(2), flex: 1 }}>
-            <span style={{ ...ell, fontSize: 15, lineHeight: "20px", fontWeight: 600, color: K.t1 }}>{w.name}</span>
-            {meta ? <span style={{ ...ell, ...lbl }}>{meta}</span> : null}
+          <div style={{ ...st(2), flex: "1 1 auto", minWidth: 0 }}>
+            <span style={{ ...wrapLine, fontSize: 15, lineHeight: "20px", fontWeight: 600, color: K.t1 }}>{w.name}</span>
+            {meta ? <span style={{ ...wrapLine, ...lbl }}>{meta}</span> : null}
           </div>
           <span style={{ ...numStyle(22, isNum(w.kcal) ? K.t1 : K.t3), flex: "0 0 auto" }}>{isNum(w.kcal) ? kcalTxt(w.kcal) : "—"}</span>
           {ex.length ? turn(isOpen ? -90 : 90) : chev()}
@@ -139,9 +141,9 @@
     <div aria-label="Exercises" style={{ ...card, ...st(2) }}>
       <span style={{ ...capLbl(12), paddingBottom: 4 }}>Exercises</span>
       {list.map((e, i) => (
-        <div key={i} style={{ ...row, justifyContent: "space-between", gap: 10, padding: "9px 0", borderTop: i ? `1px solid ${K.line}` : "none" }}>
-          <span style={{ ...row, gap: 10, minWidth: 0 }}>{ic("dumbbell", K.t3, 16)}<span style={{ ...ell, fontSize: 15, lineHeight: "20px", color: K.t1 }}>{e.name}</span></span>
-          {doseTxt(e) || kgTxt(e) ? <span style={{ ...numStyle(17), flex: "0 0 auto", whiteSpace: "nowrap" }}>{[doseTxt(e), kgTxt(e)].filter(Boolean).join(" · ")}</span> : <span style={{ ...lbl, flex: "0 0 auto", whiteSpace: "nowrap" }}>{e.note ?? ""}</span>}
+        <div key={i} style={{ ...row, alignItems: "flex-start", justifyContent: "space-between", gap: 10, padding: "9px 0", borderTop: i ? `1px solid ${K.line}` : "none", minWidth: 0, maxWidth: "100%" }}>
+          <span style={{ ...row, alignItems: "flex-start", gap: 10, minWidth: 0, flex: "1 1 auto" }}>{ic("dumbbell", K.t3, 16)}<span style={{ ...st(2), minWidth: 0, flex: "1 1 auto" }}><span style={{ ...wrapLine, fontSize: 15, lineHeight: "20px", color: K.t1 }}>{e.name}</span>{!exRight(e) && e.note ? <span style={{ ...wrapLine, ...lbl }}>{e.note}</span> : null}</span></span>
+          {exRight(e) ? <span style={{ ...numStyle(17), flex: "0 1 auto", minWidth: 0, maxWidth: "46%", textAlign: "right", whiteSpace: "normal", overflowWrap: "break-word" }}>{exRight(e)}</span> : null}
         </div>
       ))}
     </div>
