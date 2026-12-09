@@ -1,6 +1,5 @@
-// Module shapes for the Life App area data (build.mjs fills __VALUE__ with data/happiness/<area>.json).
-// Kept exactly as the old tools/life-app/data/*.ts declarations: the types document each block, and identical
-// code keeps the minified bundle byte-identical to the pre-2026-10-24 builds (esbuild's renaming counts these characters).
+// Module shapes for the Life App area data (build.mjs fills __VALUE__ with data/happiness/<area>.json, normalized to the
+// English names by life-names.mjs). The types document each block; the key of each entry is the file stem.
 export const AREA_MODULES = {
   mind: "export const MIND: { updated: string; status: \"good\" | \"watch\" | \"critical\"; line: string; tip?: string | null } | null = __VALUE__;\n",
   work: "export type Status = \"good\" | \"watch\" | \"critical\";\nexport const WORK: {\n  updated: string;\n  verdict: { status: Status; line: string; steps: string[]; source: string } | null;\n  tip?: string | null;\n  source?: string;\n  priorities?: { rank: number; title: string; status: Status; line: string; q4: string | null; next: string | null; when: string | null; source: string }[];\n  spheres?: { key: string; name: string; status: Status; score?: number; line: string; steps: string[] }[];\n  wins?: { title: string; date: string | null; source: string }[];\n  satisfaction: { status: Status; line: string } | null;\n  linkedin: { week: string; followers: number; profileViews90d: number; impressions7d: number; searchAppearances: number; bestPost: string } | null;\n  openLoops: string[];\n  events: { date: string; end?: string | null; time?: string | null; name: string }[];\n} = __VALUE__;\n",

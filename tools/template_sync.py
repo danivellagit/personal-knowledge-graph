@@ -65,6 +65,10 @@ HOLD = [
     "tools/life-app/README.md", "tools/life-app/DATA-MODEL.md", "tools/life-app/sample-data/*",
     "tools/life-app/src/health/*", "tools/life-app/publish.sh", "tools/life-app/setup.sh", "tools/life-app/verify.mjs",
     "tools/life-app/make_sample_data.py", "tools/happiness.py",
+    # health-page block names: the source helper still reads the MEDICO block of the owner's page, the template's English copy reads MEDICAL (2026-12-09)
+    "tools/happiness_eval.mjs",
+    # English data names (2026-12-08): the template gets the same mapping in its own copy, ported by hand with happiness.py
+    "tools/life-app/names.json", "tools/life_names.py", "tools/life-app/life-names.mjs",
     # translated to English in the template (2026-10-30); build.mjs and src/health/health-page.tsx go together
     "tools/life-app/build.mjs", "tools/life-app/shell.html", "tools/life-app/manifest.webmanifest",
     "tools/life-app/life_config.py", "tools/life-app/*.fragments.txt",
