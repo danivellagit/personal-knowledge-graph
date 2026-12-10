@@ -14,6 +14,8 @@ runner_id:            # the routine's id or folder on the runner, filled when cr
 
 **Intent.** Update `data/happiness/mind.json` from the week's sessions (facts and agreed scores only), validate, publish.
 
+**Privacy first.** The block holds only a short status line the owner explicitly agreed to show, never session content, names, trauma or relationships. Without explicit consent, or without a new session since the block's `updated` date, the file stays unchanged.
+
 **When it stays silent.** Silent; reports only a failure.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end

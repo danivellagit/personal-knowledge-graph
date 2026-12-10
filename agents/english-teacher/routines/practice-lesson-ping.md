@@ -14,6 +14,11 @@ runner_id:            # the routine's id or folder on the runner, filled when cr
 
 **Intent.** An invitation to a practice lesson on the agreed days, with the topic it proposes.
 
+**Speed rule.** The ping goes out first, right at the lesson time: check the calendar block (no ping if it was
+deleted or the owner is out), read only the latest progress-log entry, send one short message with the plan
+(re-say the last lesson's right lines, then the next pages). Material preparation (sync, boards, exercises)
+happens after the ping is sent, never before.
+
 **When it stays silent.** Silent if the owner paused practice.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end

@@ -12,7 +12,13 @@ runner_id:            # the routine's id or folder on the runner, filled when cr
 <!-- A generic routine spec shipped with the template. When the owner creates it on a runner, keep this
      file as its mirror: same schedule and status, the saved prompt below (agents/README.md, rule 9). -->
 
-**Intent.** Three to five chunks or a mistake from `recurring-mistakes.md`, as a two-minute drill.
+**Intent.** A short evening drill of the current chunk set, mastery first.
+
+**Modes.** REVIEW (default): drill the current set again, wrong ones first, with new sentences each night;
+the answers never go in the same message. NEW: only when the owner said every chunk right on the first try
+without help and agrees to move on to the next set. SHORT: after two unanswered drills in a row, send only the
+4-5 most recently missed chunks each night until the owner answers, then go back to REVIEW. A skipped night
+is noted on that day's board and repeats the same mode.
 
 **When it stays silent.** Silent if the owner opted out of daily drills.
 
