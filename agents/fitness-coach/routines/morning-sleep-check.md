@@ -26,6 +26,12 @@ silent recheck (no message): it re-reads the night and updates the body data if 
 but never overwrites a manual correction (a day flagged `sleepCorrected` keeps its sleep fields). When the
 owner says they slept longer, trust them.
 
+**Always a live read.** The marker file only says whether today's check was already sent; it never replaces the
+read. A saved script or cached step that only checks the marker and never queries the wearable is not allowed.
+Every run where the marker is not today (and the later silent recheck) pulls last night's sleep live from the
+wearable (sleep sessions and stages, resting heart rate, overnight HRV), writes the body data and the day's body
+note, publishes the app, and only then writes today's date to the marker.
+
 **When it stays silent.** Silent if the owner is not awake yet or the night has not synced (it tries again on the next run), if today's check was already sent, or if there is no new night.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end

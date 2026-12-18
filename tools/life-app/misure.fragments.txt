@@ -3,17 +3,19 @@
 // on one Medical page "Measurements"; now separate, waist inside the weight page. Data, real only (MD first): MISURE (misure-data.ts) = misure.mjs over
 // data/health/blood-pressure.md and data/body/waist.md. Nothing here writes data.
 // Layout: Blood pressure page (7-day average of the default arm, morning / evening, trend chart, every reading newest first, the home
-// thresholds); Waist block in Weight (latest, change, trend, every measurement; "No readings yet" with zero rows).
+// thresholds); Waist block in Weight (latest, change, trend from morning + legacy rows, like weigh-ins; every row in the list, off-protocol rows labelled "off protocol"; "No readings yet" with zero protocol rows).
 // Home thresholds: under 120/80 optimal, up to 129/84 normal, 130-134 / 85-89 high-normal,
 // average 135/85 or more high (applied from 4 readings in the window; fewer readings, or a single one: 135 SYS or 90 DIA).
 // Calm copy, no alarms.
 // ==== FRAGMENT: misure ====
   // ---------- Life: Measurements (pressione, waist) ----------
   type MisBp = { date: string; time: string | null; arm: string | null; sys: number; dia: number; pulse: number | null; note: string | null };
-  type MisWaist = { date: string; time: string | null; cm: number; note: string | null };
+  type MisWaist = { date: string; time: string | null; cm: number; kind?: string; note: string | null };
   const MIS_BP: MisBp[] = (MISURE as { bp: { rows: MisBp[] } }).bp.rows;
   const MIS_ARM: string = (MISURE as { bp: { arm: string } }).bp.arm;
-  const MIS_W: MisWaist[] = (MISURE as { waist: { rows: MisWaist[] } }).waist.rows;
+  const MIS_W_ALL: MisWaist[] = (MISURE as { waist: { rows: MisWaist[] } }).waist.rows;
+  // latest / change / trend: morning + legacy only, like weigh-ins; other (evening, not fasting) is record-only
+  const MIS_W: MisWaist[] = MIS_W_ALL.filter((w) => w.kind !== "other");
   const misArmIt = (a: string | null) => (a === "left" ? "left" : a === "right" ? "right" : a ?? "");
   const misArmS = (a: string | null) => (a === "left" ? "L" : a === "right" ? "R" : "");
   const misCat = (s: number, d: number, isAvg: boolean): { label: string; color: string } =>
@@ -122,6 +124,6 @@
           <span style={lbl}>At navel height, before eating, before your shower.</span>
         </div>
       )}
-      {MIS_W.length ? plain("Measurements", [...MIS_W].reverse().map((w, i, arr) => line(`w${w.date}${w.time}${i}`, <span>{hShort(w.date)} {parts(w.date).y}{w.time ? ` · ${w.time}` : ""}</span>, `${misCm(w.cm)} cm`, i === arr.length - 1))) : null}
+      {MIS_W_ALL.length ? plain("Measurements", [...MIS_W_ALL].reverse().map((w, i, arr) => line(`w${w.date}${w.time}${i}`, <span>{hShort(w.date)} {parts(w.date).y}{w.time ? ` · ${w.time}` : ""}{w.kind === "other" ? " · off protocol" : ""}</span>, `${misCm(w.cm)} cm`, i === arr.length - 1))) : null}
     </>
   );

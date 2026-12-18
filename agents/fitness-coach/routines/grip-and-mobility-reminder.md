@@ -16,7 +16,11 @@ runner_id:            # the routine's id or folder on the runner, filled when cr
 short line three mornings a week: on a gym day, add the grip work; on any other day, a 10-minute evening
 mobility sequence. The exercises come from the agent's memory, never a long list.
 
-**When it stays silent.** Silent if the work is already done or confirmed today. Never nags, no sermons.
+**Calendar first.** Each run reads the owner's calendar for today (and the weekend on Friday) to see whether a gym
+session, a workout or a trip is planned.
+
+**When it stays silent.** Silent if the work is already done or confirmed today. Also silent on a day when the
+reminder would be out of place: travel, a business trip, a holiday, a departure, or a weekend away. Never nags, no sermons.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
 (agents/README.md, rule 7); anything it learns goes to `agents/fitness-coach/memory.md` or the right graph node.

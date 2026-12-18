@@ -312,6 +312,10 @@ Agent memory files link to it with `person: "[[_me]]"` so they are never orphans
    - Operational information (appointments, tasks, emails, logistics) stays normal and is not
      covered by this rule.
 
+13. **Calendar holds are never updated into invites.** When turning a calendar hold into a real invite with
+   guests, never edit the existing hold event or add attendees to it: always delete the hold event first
+   and create a brand-new calendar invite.
+
 ## Who remembers what
 
 | kind of fact | where it goes |

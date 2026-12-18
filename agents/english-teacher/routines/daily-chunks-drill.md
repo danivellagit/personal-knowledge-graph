@@ -20,6 +20,10 @@ without help and agrees to move on to the next set. SHORT: after two unanswered 
 4-5 most recently missed chunks each night until the owner answers, then go back to REVIEW. A skipped night
 is noted on that day's board and repeats the same mode.
 
+**A new set on request.** When the owner says the current chunks are enough and asks for new ones, the drill
+switches to the chunks of the most recent real lesson (and its notes), and moves on again whenever a newer
+lesson brings new chunks. The change of set is noted in the drill plan.
+
 **When it stays silent.** Silent if the owner opted out of daily drills.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end

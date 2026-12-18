@@ -1,6 +1,7 @@
 // Home measurements for the Life App (Health > Medical > Measurements), generated from the knowledge graph (MD first):
 //   data/health/blood-pressure.md -> "Blood pressure": table | date | time | arm | SYS | DIA | pulse | notes |
-//   data/body/waist.md            -> "Waist": table | date | time | waist_cm | notes |
+//   data/body/waist.md            -> "Waist": table | date | time | waist_cm | kind | notes |
+//   kind: morning (protocol, fasting) | legacy (conditions unknown) | other (e.g. evening, not fasting; record only, like weigh-ins). Missing kind = morning.
 // Both files are optional (a fresh instance gets empty lists, the app shows "No readings yet"). The default arm for
 // the averages is the `default_arm:` frontmatter key of blood-pressure.md when present, else "left". Nothing personal
 // lives in this code: every value comes from the files. Rows without an ISO date or without numbers are skipped.
@@ -34,8 +35,9 @@ export function readMisure(kb) {
   const bp = table(bpTxt, ["date", "sys", "dia"]).filter((r) => ISO.test(r.date) && num(r.sys) !== null && num(r.dia) !== null)
     .map((r) => ({ date: r.date, time: hhmm(r.time), arm: (r.arm || "").toLowerCase() || null, sys: num(r.sys), dia: num(r.dia), pulse: num(r.pulse), note: clean(r.notes) || null }))
     .sort(byTime);
+  const waistKind = (s) => /^(morning|legacy|other)$/i.test((s || "").trim()) ? s.trim().toLowerCase() : "morning";
   const waist = table(wTxt, ["date", "waist_cm"]).filter((r) => ISO.test(r.date) && num(r.waist_cm) !== null)
-    .map((r) => ({ date: r.date, time: hhmm(r.time), cm: num(r.waist_cm), note: clean(r.notes) || null }))
+    .map((r) => ({ date: r.date, time: hhmm(r.time), cm: num(r.waist_cm), kind: waistKind(r.kind), note: clean(r.notes) || null }))
     .sort(byTime);
   return { bp: { arm, rows: bp, updated: fv(front(bpTxt), "updated") }, waist: { rows: waist, updated: fv(front(wTxt), "updated") } };
 }

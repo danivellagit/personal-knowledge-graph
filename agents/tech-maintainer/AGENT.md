@@ -162,7 +162,7 @@ stays silent). Create on the runner only the ones the owner wants, then set `sta
 spec in the same turn (rule 9). Times are in the owner's timezone.
 
 - [Daily repo and system health check](routines/daily-repo-health-check.md) - `0 7 * * *` - Git state of every checkout, lint, failing tools, disk, stale routines
-- [Hourly message pull into the graph (if a message bridge runs)](routines/hourly-message-pull.md) - `0 6-23 * * *` - New messages since the cursors into the graph through `skills/remember-people`; restarts a down bridge and says so
+- [Message pull into the graph, every three hours (if a message bridge runs)](routines/hourly-message-pull.md) - `0 6-21/3 * * *` - New messages since the cursors into the graph through `skills/remember-people`; restarts a down bridge and says so
 - [Message action review (if a message bridge runs)](routines/message-action-review.md) - `0 9-21/3 * * *` - Open requests, promises, deadlines and meetings from the chats into a short digest; calendar read only, never replies
 - [Daily graph health check](routines/daily-graph-lint.md) - `30 7 * * *` - `python3 tools/lint.py` and the gap register
 - [Nightly orbit](routines/nightly-orbit.md) - `30 23 * * *` - Links what exists, adds aliases, never leaves a markdown file alone (`orbit_scan.py`, 7-day window)
