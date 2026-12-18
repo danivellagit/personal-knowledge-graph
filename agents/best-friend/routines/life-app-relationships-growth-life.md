@@ -14,6 +14,11 @@ runner_id:            # the routine's id or folder on the runner, filled when cr
 
 **Intent.** Update the three area files from the day's facts, validate, publish.
 
+**Life to-dos stay personal.** The to-do list of the Life area holds personal open loops only: money, tax,
+company, bank and digital-signature items belong to the Money area, which the accountant writes, never the
+best friend. Only real, sourced data; an interpretation is kept separate from sourced data and never presented
+as the owner's words.
+
 **When it stays silent.** Silent; reports only a failure.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
