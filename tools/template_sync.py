@@ -266,6 +266,8 @@ def image_check(tpl, src, changed):
 
 
 def gitleaks(tpl, required):
+    lb = os.path.expanduser("~/.local/bin")  # routines may run without it on PATH
+    if lb not in os.environ.get("PATH", "").split(os.pathsep): os.environ["PATH"] = lb + os.pathsep + os.environ.get("PATH", "")
     if not shutil.which("gitleaks"):
         if required: raise SystemExit("FAILED: gitleaks not installed (--require-gitleaks)")
         print("   gitleaks not installed: skipped (install it, or pass --require-gitleaks in routines)"); return []
