@@ -24,6 +24,8 @@ is noted on that day's board and repeats the same mode.
 switches to the chunks of the most recent real lesson (and its notes), and moves on again whenever a newer
 lesson brings new chunks. The change of set is noted in the drill plan.
 
+**A grammar reminder on request.** When the owner asks to keep practising a grammar point until it sticks, the drill adds, on the days they agreed, a short reminder of that point and a 2-question mini quiz after the chunks, built from their own recent slips. The quiz stays short, at the owner's level, and the answers are corrected in the usual board format.
+
 **When it stays silent.** Silent if the owner opted out of daily drills.
 
 **Repo.** If it writes to the repo it pulls first and commits + pushes only its own paths at the end
