@@ -4,6 +4,7 @@
 //   - one "## " heading per session in data/training/training-YYYY-MM-DD.md; the first HH:MM in it is the start time
 //   - under it an "### Exercises" table: | Exercise | Sets | Reps | kg | Notes |  (Italian headers also accepted; empty cell = not stated, "~60" = about 60)
 //   - plan templates in data/training/plans/*.md: frontmatter name, kind, match, default + the same "### Exercises" table
+//   - workout sheets: frontmatter card, order, blurb, frequency + optional Image/Cues columns and a "### Rules" list
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -13,7 +14,7 @@ const hhmm = (s) => { const m = /(\d{1,2})[:.](\d{2})/.exec(s || ""); return m ?
 // session kind from the heading text (falls back to the file's frontmatter kind)
 export const kindOfHeading = (h, fileKind) => {
   const t = h.toLowerCase();
-  if (/\b(circuit|hiit|crossfit)\b/.test(t)) return "grid";
+  if (/\b(circuit|hiit|grid|crossfit)\b/.test(t)) return "grid";
   if (/\bgym\b|palestra|weights|strength|upper body|lower body/.test(t)) return "palestra";
   if (/padel/.test(t)) return "padel";
   if (/beach/.test(t)) return "beach";
@@ -24,6 +25,17 @@ export const kindOfHeading = (h, fileKind) => {
   return fk === "gym" ? "palestra" : fk === "beach-volley" ? "beach" : null;
 };
 const num = (c) => { const m = /(\d+(?:[.,]\d+)?)/.exec(c || ""); return m ? Number(m[1].replace(",", ".")) : null; };
+const parseList = (lines, heading) => {
+  const i0 = lines.findIndex((l) => new RegExp("^###\\s+" + heading + "\\b", "i").test(l));
+  if (i0 < 0) return [];
+  const out = [];
+  for (let i = i0 + 1; i < lines.length; i++) {
+    if (/^#{1,3}\s/.test(lines[i])) break;
+    const m = /^\s*[-*]\s+(.+)$/.exec(lines[i]);
+    if (m) out.push(m[1].trim());
+  }
+  return out;
+};
 // the "### Exercises" (or the older "### Esercizi") table of a block of lines; only tables in the documented column format
 export const parseExercises = (lines) => {
   const out = [];
@@ -39,8 +51,10 @@ export const parseExercises = (lines) => {
   if (cN < 0 || cS < 0 || cR < 0 || cK < 0) return out; // not the structured format (e.g. an old free table)
   for (i += 2; i < lines.length && lines[i].trim().startsWith("|"); i++) {
     const c = cells(lines[i]), name = (c[cN] || "").trim(); if (!name) continue;
-    const kgC = c[cK] || "";
-    out.push({ name, sets: num(c[cS]), reps: num(c[cR]), kg: num(kgC), approx: /~|circa|ca\./.test(kgC), note: cNo >= 0 && c[cNo] ? c[cNo] : null });
+    const kgC = c[cK] || "", setsC = (c[cS] || "").trim(), repsC = (c[cR] || "").trim();
+    const cImg = col(/^(immagine|image)$/), cCues = col(/^(consigli|cues|cue)$/);
+    const cues = cCues >= 0 && c[cCues] ? c[cCues].split(/\s*;\s*/).map((x) => x.trim()).filter(Boolean) : [];
+    out.push({ name, sets: num(setsC), reps: num(repsC), setsText: setsC || null, repsText: repsC || null, kg: num(kgC), approx: /~|circa|ca\./.test(kgC), note: cNo >= 0 && c[cNo] ? c[cNo] : null, image: cImg >= 0 && c[cImg] ? c[cImg].trim() : null, cues });
   }
   return out;
 };
@@ -65,9 +79,24 @@ export function readTraining(kb) {
   const pdir = join(dir, "plans");
   for (const f of existsSync(pdir) ? readdirSync(pdir).filter((x) => x.endsWith(".md")).sort() : []) {
     const t = readFileSync(join(pdir, f), "utf8"), fr = front(t);
-    const exercises = parseExercises(t.split("\n"));
+    const lines = t.split("\n");
+    const exercises = parseExercises(lines);
     if (!exercises.length) continue;
-    plans.push({ file: f, name: fv(fr, "name") || f.replace(/\.md$/, ""), kind: fv(fr, "kind") || "palestra", match: fv(fr, "match"), isDefault: fv(fr, "default") === "true", exercises });
+    const order = Number(fv(fr, "order") || 0);
+    const rules = parseList(lines, "Rules");
+    plans.push({
+      file: f,
+      name: fv(fr, "name") || f.replace(/\.md$/, ""),
+      kind: fv(fr, "kind") || "palestra",
+      match: fv(fr, "match"),
+      isDefault: fv(fr, "default") === "true",
+      card: fv(fr, "card"),
+      order: Number.isFinite(order) ? order : 0,
+      blurb: fv(fr, "blurb"),
+      frequency: fv(fr, "frequency"),
+      rules: rules.length ? rules : parseList(lines, "Regole"),
+      exercises,
+    });
   }
   // lift history: one row per exercise with a load, per logged session (replaces the hand-copied LIFTS list)
   const lifts = logs.flatMap((l) => l.exercises.filter((e) => e.kg !== null).map((e) => ({ date: l.date, ex: e.name, kg: e.kg, sets: e.sets, reps: e.reps })));

@@ -13,6 +13,7 @@ import { LIFE_AREA } from "./data/life";
 import { WEEKLY } from "./data/weekly";
 import { BIRTHDAYS, EVENTS, SCADENZE_UPDATED } from "./gen";
 import { LIFE } from "./life-config";
+import { TRAINING } from "./training-data";
 const areaName = (id: string, dflt: string) => LIFE.areas.find((a) => a.id === id)?.name ?? dflt;
 const agentLabel = (id: string) => (LIFE.areas.find((a) => a.id === id)?.agents ?? "").split(",")[0].trim() || "your agent";
 
@@ -129,6 +130,9 @@ export default function App() {
   const [bodyTab, setBodyTab] = useState<HTab>("home");
   const [bodySel, setBodySel] = useState<string>(DATA.today);
   const [bodyScreen, setBodyScreen] = useState<boolean>(false);
+  const [sheetsOpen, setSheetsOpen] = useState(false);
+  const [sheetId, setSheetId] = useState<string | null>(null);
+  const sheetsFrom = useRef<"hub" | "training">("hub");
   // Body time window (Today / Week / Long term), one selector for the whole area; Home always uses Long term
   const [bodyView, setBodyView] = useState<CView>("today");
   // Health: Medical (default) or the Biology sub-page
@@ -397,7 +401,7 @@ export default function App() {
   const restore = (y: number) => { pendingY.current = y; };
   useLayoutEffect(() => { if (pendingY.current !== null && scroller.current) { scroller.current.scrollTop = pendingY.current; pendingY.current = null; } }, [view.tab, view.sub, bodyTab, bodyScreen, healthScreen, healthTab]);
   const openSection = (t: HTab) => { hubScroll.current = scroller.current ? scroller.current.scrollTop : 0; setBodyTab(t); toTop(); };
-  const backToHub = () => { setBodyTab("home"); restore(hubScroll.current); };
+  const backToHub = () => { setSheetsOpen(false); setBodyTab("home"); restore(hubScroll.current); };
   const onHealthTab = (t: HTab) => { if (t === "home") backToHub(); else setBodyTab(t); };
   const onHealthScreen = (open: boolean) => {
     if (open) { detailScroll.current = scroller.current ? scroller.current.scrollTop : 0; setBodyScreen(true); toTop(); }
@@ -641,11 +645,99 @@ export default function App() {
   const hubRing = bodyView === "today" ? bigRing("Body Today", todayV) : bodyView === "settimana" ? bigRing("Body Week", weekV.avg) : bigRing("Body Long term", BODY_LONG);
   const hubNote = bodyView === "settimana" ? "Average of the daily scores since Monday: it restarts every Monday and does not count towards Life Health."
     : bodyView === "lungo" ? `Average up to ${LONG_DAYS} closed days (${nDays(BODY_HISTORY_DAYS)} in the history) and training over the last ${LONG_WEEKS_N} weeks: this is the Body score that counts towards Life Health.` : null;
+  type SheetEx = { name: string; sets: number | null; reps: number | null; setsText?: string | null; repsText?: string | null; kg: number | null; approx?: boolean; note: string | null; image?: string | null; cues?: string[] };
+  type SheetPlan = { name: string; card: string | null; order?: number; blurb?: string | null; frequency?: string | null; rules?: string[]; exercises: SheetEx[] };
+  const SHEETS = (TRAINING.plans as SheetPlan[]).filter((x) => x.card).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const openSheets = (from: "hub" | "training", id?: string | null) => {
+    if (from === "hub") hubScroll.current = scroller.current ? scroller.current.scrollTop : 0;
+    sheetsFrom.current = from;
+    setSheetId(id ?? SHEETS[0]?.card ?? null);
+    setSheetsOpen(true);
+    toTop();
+  };
+  const backFromSheets = () => {
+    setSheetsOpen(false);
+    if (sheetsFrom.current === "hub") { setBodyTab("home"); restore(hubScroll.current); }
+  };
+  useEffect(() => {
+    const f = () => openSheets("training");
+    window.addEventListener("life-open-sheets", f);
+    return () => window.removeEventListener("life-open-sheets", f);
+  }, []);
+  const sheetDose = (e: SheetEx) => {
+    const sets = (e.setsText || (isNum(e.sets) ? String(e.sets) : "")).trim();
+    const reps = (e.repsText || (isNum(e.reps) ? String(e.reps) : "")).trim();
+    if (sets && reps) return sets + "×" + reps;
+    if (sets) return sets + " sets";
+    if (reps) return reps + " reps";
+    return "";
+  };
+  const sheetPick = SHEETS.find((x) => x.card === sheetId) ?? SHEETS[0] ?? null;
+  const sheetsHubCard = (
+    <button aria-label="Workout sheets section" onClick={() => openSheets("hub")} style={{ ...btn, ...card, ...row, width: "100%", gap: 14, textAlign: "left" }}>
+      <div style={{ width: 58, height: 58, borderRadius: 29, background: K.track, display: "flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto" }}>{ic("body", K.t1, 26, 1.8)}</div>
+      <div style={{ ...col(3), flex: 1 }}>
+        <span style={{ ...caps, fontSize: 12, lineHeight: "16px", color: K.t1 }}>Workout sheets</span>
+        <span style={txt}>{SHEETS.length ? SHEETS.length + (SHEETS.length === 1 ? " workout sheet" : " workout sheets") : "Workout sheets"}</span>
+      </div>
+      {ic("right", K.t3, 16, 2.2)}
+    </button>
+  );
+  const sheetsPage = (
+    <div style={{ ...col(14), padding: "14px 16px 24px" }}>
+      {SHEETS.length > 1 ? (
+        <div role="tablist" aria-label="Choose a workout sheet" style={{ display: "grid", gridTemplateColumns: "repeat(" + SHEETS.length + ", 1fr)", gap: 2, background: K.card, border: "1px solid " + K.line, borderRadius: 12, padding: 3 }}>
+          {SHEETS.map((sheet) => (
+            <button key={sheet.card || sheet.name} role="tab" aria-selected={sheetPick?.card === sheet.card} aria-label={sheet.name} onClick={() => setSheetId(sheet.card)}
+              style={{ ...btn, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: 36, padding: "6px 8px", borderRadius: 9, fontSize: 13, lineHeight: "16px", fontWeight: 600, color: sheetPick?.card === sheet.card ? K.bg : K.t2, background: sheetPick?.card === sheet.card ? K.t1 : "transparent" }}>{sheet.name}</button>
+          ))}
+        </div>
+      ) : null}
+      {sheetPick ? (
+        <>
+          {sheetPick.blurb ? <div style={{ ...card, ...col(8) }}><span style={{ fontSize: 16, lineHeight: "22px", fontWeight: 600, color: K.t1 }}>{sheetPick.name}</span><span style={txt}>{sheetPick.blurb}</span>{sheetPick.frequency ? <span style={lbl}>{sheetPick.frequency}</span> : null}</div> : null}
+          {sheetPick.exercises.map((e, i) => (
+            <div key={sheetPick.card + "-" + e.name + "-" + i} aria-label={"Exercise " + e.name} style={{ ...card, ...col(10), padding: 0, overflow: "hidden" }}>
+              {e.image ? <img src={"exercises/" + e.image} alt={e.name + ", start and finish"} style={{ width: "100%", height: "auto", display: "block", background: "#FFFFFF" }} /> : null}
+              <div style={{ ...col(8), padding: 16 }}>
+                <div style={row}>
+                  <span style={{ fontSize: 16, lineHeight: "22px", fontWeight: 700, color: K.t1, flex: 1 }}>{e.name}</span>
+                  <span style={{ ...num(18), flex: "0 0 auto", color: K.t1 }}>{sheetDose(e)}</span>
+                </div>
+                {e.note ? <span style={lbl}>{e.note}</span> : null}
+                {e.cues && e.cues.length ? (
+                  <div style={col(6)}>
+                    {e.cues.map((c, j) => (
+                      <div key={j} style={{ ...row, alignItems: "flex-start", gap: 10 }}>
+                        <span style={{ width: 6, height: 6, borderRadius: 3, background: K.t3, marginTop: 7, flex: "0 0 auto" }} />
+                        <span style={{ ...txt, flex: 1, color: K.t1 }}>{c}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ))}
+          {sheetPick.rules && sheetPick.rules.length ? (
+            <div style={{ ...card, ...col(10) }}>
+              <span style={{ ...caps, fontSize: 11, color: K.t2 }}>How to use it</span>
+              {sheetPick.rules.map((rule, i) => (
+                <div key={i} style={{ ...row, alignItems: "flex-start", gap: 10 }}>
+                  <span style={{ ...num(18, K.t2), width: 16, flex: "0 0 auto" }}>{i + 1}</span>
+                  <span style={{ ...txt, flex: 1, color: K.t1 }}>{rule}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : <div style={{ ...card, ...col(8) }}><span style={txt}>No workout sheets yet.</span></div>}
+    </div>
+  );
   const bodySections = (
     <>
       {hubNote ? <span aria-label="Note seen" style={{ ...txt, textAlign: "center", padding: "0 8px" }}>{hubNote}</span> : null}
-      <div aria-label={`Sections ${VIEW_NAME[bodyView]}`} style={col(14)}>{SECTIONS.filter((x) => x.perDay || x.key === "training").map(hubCard)}</div>
-      <div aria-label="More Body" style={col(14)}>{SECTIONS.filter((x) => !x.perDay && x.key !== "training" && (x.key !== "tendenze" || bodyView !== "today")).map(hubCard)}</div>
+      <div aria-label={"Sections " + VIEW_NAME[bodyView]} style={col(14)}>{SECTIONS.filter((x) => x.perDay || x.key === "training").map(hubCard)}</div>
+      <div aria-label="More Body" style={col(14)}>{sheetsHubCard}{SECTIONS.filter((x) => !x.perDay && x.key !== "training" && (x.key !== "tendenze" || bodyView !== "today")).map(hubCard)}</div>
     </>
   );
   // sleep debt card (Sleep sub-page): as of the picked day; tip only for tonight
@@ -725,12 +817,17 @@ export default function App() {
   const curSec = SECTIONS.find((x) => x.tab === bodyTab) ?? null;
   // the five window sections (Sleep, Recovery, Effort, Nutrition, Training) follow the selector; Weight and Trends do not
   const winSec = !!curSec && (curSec.perDay || curSec.key === "training");
-  const bodyHeader = bodyScreen ? null
+  const bodyHeader = bodyScreen || sheetsOpen ? null
     : bodyTab === "home" ? header(bodyA.name, `With ${bodyA.agents}`, undefined, hubInfo)
     : header(curSec?.title ?? "Body", winSec || (curSec?.key === "tendenze" && bodyView !== "today") ? `Body · ${bodyView === "today" ? (curSec?.perDay ? dayWord(bodySel) : "Today") : VIEW_NAME[bodyView]}` : "Body · Long term", backToHub, curSec?.perDay && bodyView === "today" ? <div style={{ ...row, justifyContent: "flex-end", marginTop: 10 }}>{dayPicker}</div> : undefined);
   // the health detail below follows the picked day only in Today; otherwise (and on Training, Weight, Trends) it shows today
   const hSel = bodyTab === "home" || (curSec?.perDay && bodyView === "today") ? bodySel : DATA.today;
-  const bodyPage = (
+  const bodyPage = sheetsOpen ? (
+    <div>
+      {header("Workout sheets", "Body", backFromSheets)}
+      {sheetsPage}
+    </div>
+  ) : (
     <div>
       {bodyHeader}
       {(() => { const t = !bodyScreen && curSec && winSec ? subTop(curSec.key) : null; return t ? <div style={{ ...col(14), padding: "14px 16px 0" }}>{t}{bodyView !== "today" ? <div aria-label="Today's detail">{blockTitle("Today's detail")}</div> : null}</div> : null; })()}
@@ -904,7 +1001,7 @@ export default function App() {
     { id: "home", label: "Home", icon: "home" }, { id: "body", label: areaName("body", "Body"), icon: "body" }, { id: "health", label: areaName("health", "Health"), icon: "heart" },
     { id: "work", label: areaName("work", "Work"), icon: "work" }, { id: "finances", label: areaName("finances", "Finances"), icon: "money" }, { id: "altro", label: "More", icon: "more" },
   ];
-  const goTab = (id: Tab) => { if (id === "body") { setBodyTab("home"); setBodyScreen(false); } if (id !== "health" || view.tab !== "health") { healthOpen.current = false; setHealthScreen(false); } if (id === "health") setHealthTab("medical"); setView({ tab: id, sub: null }); };
+  const goTab = (id: Tab) => { setSheetsOpen(false); if (id === "body") { setBodyTab("home"); setBodyScreen(false); } if (id !== "health" || view.tab !== "health") { healthOpen.current = false; setHealthScreen(false); } if (id === "health") setHealthTab("medical"); setView({ tab: id, sub: null }); };
   if (desk) {
     const scoreOf = (id: Tab | AreaId) => AREAS.find((a) => a.id === id)?.score ?? null;
     const sideItem = (key: string, label: string, icon: string, on: boolean, go: () => void, score: number | null, sub = false, tab = true) => (

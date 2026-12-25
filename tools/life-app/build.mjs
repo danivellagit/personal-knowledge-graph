@@ -538,6 +538,17 @@ const man = JSON.parse(readFileSync(join(HERE, "manifest.webmanifest"), "utf8"))
 writeFileSync(join(out, "manifest.webmanifest"), JSON.stringify({ ...man, name: CFG.app_name, short_name: CFG.app_name, description: CFG.description, lang: CFG.lang }, null, 2) + "\n");
 copyFileSync(join(HERE, "sw.js"), join(out, "sw.js"));
 for (const f of ["apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]) copyFileSync(join(HERE, "icons", f), join(out, "icons", f));
+
+const exDir = join(HERE, "assets/exercises");
+if (existsSync(exDir)) {
+  mkdirSync(join(out, "exercises"), { recursive: true });
+  let nEx = 0;
+  for (const f of readdirSync(exDir).filter((x) => /\.(png|jpe?g|webp)$/i.test(x))) {
+    copyFileSync(join(exDir, f), join(out, "exercises", f));
+    nEx++;
+  }
+  console.log("exercise images: " + nEx);
+}
 writeFileSync(join(out, "version.txt"), build + "\n");
 writeFileSync(join(out, ".nojekyll"), "");
 writeFileSync(join(out, "robots.txt"), "User-agent: *\nDisallow: /\n");

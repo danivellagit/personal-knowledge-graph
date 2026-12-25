@@ -7,7 +7,7 @@
   // ---------- Life: today's workouts (Done / In progress / To do) from the data/training logs ----------
   type TEx = { name: string; sets: number | null; reps: number | null; kg: number | null; approx?: boolean; note: string | null };
   const TLOGS = TRAINING.logs as { date: string; time: string | null; kind: string; title: string; exercises: TEx[] }[];
-  const TPLANS = TRAINING.plans as { name: string; kind: string; match: string | null; isDefault: boolean; exercises: TEx[] }[];
+  const TPLANS = TRAINING.plans as { name: string; kind: string; match: string | null; isDefault: boolean; card?: string | null; exercises: TEx[] }[];
   const exKey = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
   const tMin = (t: string | null | undefined) => { const m = /(\d{1,2})[:.](\d{2})/.exec(t ?? ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
   // the log of a gym session: the training-file section closest in time (same kind first when a time is missing)
@@ -246,6 +246,16 @@
   const volSessions = Array.from(new Set(LIFTS.map((l) => l.date))).sort().map((dt) => ({ date: dt, kg: sum(LIFTS.filter((l) => l.date === dt).map((l) => (isNum(l.sets) && isNum(l.reps) ? l.sets * l.reps * l.kg : null))) })).filter((v) => v.kg > 0);
   const lifeFitness = (
     <div style={st(14)}>
+      {TPLANS.some((p) => p.card) ? (
+        <button aria-label="Open workout sheets" onClick={() => window.dispatchEvent(new CustomEvent("life-open-sheets"))} style={{ ...btn, ...card, ...row, width: "100%", gap: 14, textAlign: "left" }}>
+          {ic("dumbbell", K.strain, 22)}
+          <div style={{ ...st(3), flex: 1 }}>
+            <span style={{ fontSize: 16, lineHeight: "22px", fontWeight: 700, color: K.t1 }}>Your workout sheets</span>
+            <span style={txt}>Exercises, sets and cues for each sheet</span>
+          </div>
+          {ic("right", K.t3, 16, 2.2)}
+        </button>
+      ) : null}
       {sectionTitle("This week", <span style={lbl}>{`${parts(weekStart).dd}–${parts(weekEnd).dd} ${MO[parts(weekEnd).m - 1].slice(0, 3)}`}</span>)}
       <div aria-label="Week" style={{ ...card, ...st(14) }}>
         {weekStrip}
