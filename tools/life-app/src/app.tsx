@@ -4,7 +4,7 @@ import { DATA, MEDICAL, AVATAR, WEIGHTS, MO, hm, isNum, addDays, ringTone } from
 import type { Tab as HTab } from "./health-core";
 import HealthApp from "./health-full";
 import { HappyOrb } from "./happy-orb";
-import { AREAS, HAPPINESS, LIFE_HEALTH_DAYS, LONG_DAYS, LONG_WEEKS_N, BODY_HISTORY_DAYS, BODY_HISTORY_FROM, secOn, secWeek, secLong, WEAKEST, daySubs, nutrSubOn, sleepDebt, debtText, PACE, bodyDaily, BODY_LONG, bodyFacts, medFacts, scadenze, todayISO } from "./scores";
+import { AREAS, HAPPINESS, HOME, LIFE_HEALTH_DAYS, LONG_DAYS, LONG_WEEKS_N, BODY_HISTORY_DAYS, BODY_HISTORY_FROM, secOn, secWeek, secLong, WEAKEST, daySubs, nutrSubOn, sleepDebt, debtText, PACE, bodyDaily, BODY_LONG, bodyFacts, medFacts, scadenze, todayISO } from "./scores";
 import type { Area, AreaId, Sub, SecKey } from "./scores";
 import { WORK } from "./data/work";
 import { RELATIONSHIPS } from "./data/relationships";
@@ -196,18 +196,24 @@ export default function App() {
               {a.score !== null ? <path d={arcPath(R, s, s + ((e - s) * a.score) / 100)} stroke={color} strokeWidth={SW} fill="none" strokeLinecap="round" style={{ filter: `drop-shadow(0 0 5px ${color}55)` }} /> : null}
               <path d={arcPath(R, s, e)} stroke="transparent" strokeWidth={44} fill="none" />
               <text x={lx} y={ly - 2} textAnchor={anchor} fontSize={11} fontWeight={700} letterSpacing="0.06em" fill={weak ? K.weak : a.score === null ? K.t3 : K.t1} style={{ textTransform: "uppercase", fontFamily: FONT }}>{a.name.toUpperCase()}</text>
-              <text x={lx} y={ly + 13} textAnchor={anchor} fontSize={a.score === null ? 10 : 13} fontWeight={700} fill={a.score === null ? K.t3 : weak ? K.weak : K.t2} style={{ fontFamily: a.score === null ? FONT : NUM }}>{a.score === null ? "coming" : String(a.score)}</text>
+              <text x={lx} y={ly + 13} textAnchor={anchor} fontSize={a.score === null ? 10 : 13} fontWeight={700} fill={a.score === null ? K.t3 : weak ? K.weak : K.t2} style={{ fontFamily: a.score === null ? FONT : NUM }}>{a.score === null ? (a.scoreLabel ?? "coming") : String(a.score)}</text>
             </g>
           );
         })}
       </svg>
       <div style={{ position: "absolute", left: cx - BLOB / 2, top: 150 - BLOB / 2, pointerEvents: "none" }}>
-        <HappyOrb size={BLOB} value={HAPPINESS} areas={AREAS.map((a) => ({ id: a.id, score: a.score }))}>
+        <HappyOrb size={BLOB} value={HOME.primary} areas={AREAS.map((a) => ({ id: a.id, score: a.score }))}>
           <span style={num(52)}>{HAPPINESS === null ? "—" : HAPPINESS}</span>
           <span style={{ ...caps, fontSize: 11, lineHeight: "1.2", letterSpacing: "0.14em", color: K.t1, marginTop: 4, opacity: 0.9 }}>Life Health</span>
-          <span aria-label="Life Health period" style={{ fontSize: 10, lineHeight: "13px", fontWeight: 400, color: K.t2, marginTop: 3 }}>{LIFE_HEALTH_DAYS >= LONG_DAYS ? `average, last ${LONG_DAYS} days` : LIFE_HEALTH_DAYS > 1 ? `average, last ${LIFE_HEALTH_DAYS} days` : LIFE_HEALTH_DAYS === 1 ? "yesterday's data" : "today's data"}</span>
+          <span aria-label="Life Health period" style={{ fontSize: 10, lineHeight: "13px", fontWeight: 400, color: K.t2, marginTop: 3 }}>{HOME.primaryCaption}</span>
         </HappyOrb>
       </div>
+    </div>
+  );
+  const historyNote = (
+    <div aria-label="Historical average" style={{ ...col(3), padding: "4px 18px 2px", textAlign: "center" }}>
+      <span style={lbl}>{HOME.meanLine}</span>
+      <span style={{ ...lbl, color: K.t3 }}>{HOME.methodNote}</span>
     </div>
   );
   const areaRow = (a: Area, last: boolean) => {
@@ -218,7 +224,7 @@ export default function App() {
         <div style={{ ...col(6), flex: 1 }}>
           <div style={{ ...row, justifyContent: "space-between" }}>
             <span style={{ fontSize: 15, lineHeight: "20px", fontWeight: 600, color: a.score === null ? K.t2 : K.t1 }}>{a.name}</span>
-            {a.score === null ? soon() : <span style={num(20, weak ? K.weak : K.t1)}>{a.score}</span>}
+            {a.score === null ? (a.scoreLabel ? <span style={{ ...caps, fontSize: 11, lineHeight: "1.2", color: K.t3, letterSpacing: "0.06em" }}>{a.scoreLabel}</span> : soon()) : <span style={num(20, weak ? K.weak : K.t1)}>{a.score}</span>}
           </div>
           {a.score === null ? <div style={{ height: 6, borderRadius: 3, background: K.track, opacity: 0.6 }} /> : hbar(a.score, weak ? K.weak : K.good)}
         </div>
@@ -273,7 +279,7 @@ export default function App() {
           {ring(a.score, 62, 6, a.score === null ? <span style={num(18, K.t3)}>—</span> : <span style={num(22, weak ? K.weak : K.t1)}>{a.score}</span>)}
           <div style={{ ...col(3), flex: 1 }}>
             <span style={{ ...row, gap: 8 }}>{ic(AREA_ICON[a.id], a.score === null ? K.t3 : weak ? K.weak : K.t1, 17)}<span style={{ ...caps, fontSize: 13, lineHeight: "17px", color: weak ? K.weak : K.t1 }}>{a.name}</span></span>
-            <span style={lbl}>{a.score === null ? "coming" : weak ? "the weakest area" : a.agents === "undecided" ? "" : `with ${a.agents}`}</span>
+            <span style={lbl}>{a.score === null ? (a.scoreLabel ?? "coming") : weak ? "the weakest area" : a.agents === "undecided" ? "" : `with ${a.agents}`}</span>
           </div>
           {ic("right", K.t3, 16, 2.2)}
         </div>
@@ -285,7 +291,7 @@ export default function App() {
     <div>
       {header("Life Health", todayLine)}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(380px, 420px) minmax(0, 1fr)", gap: 20, padding: "20px 16px 0", alignItems: "stretch" }}>
-        <div aria-label="Life Health" style={{ ...card, padding: "22px 0 18px" }}>{happyRing}</div>
+        <div aria-label="Life Health" style={{ ...card, padding: "22px 0 18px" }}>{happyRing}{historyNote}</div>
         {WEEKLY ? (
           <div data-weekly="block" style={{ ...card, ...col(12), justifyContent: "center", padding: "24px 28px" }}>
             <span data-weekly="label" style={{ ...caps, fontSize: 11, lineHeight: "14px", color: K.t3 }}>The picture · updated {updOf(WEEKLY.generatedAt)}</span>
@@ -312,7 +318,7 @@ export default function App() {
     <div>
       {header("Life Health", todayLine)}
       <div style={{ ...col(14), padding: "14px 16px 0" }}>
-        <div style={{ padding: "8px 0 0" }}>{happyRing}</div>
+        <div style={{ padding: "8px 0 0" }}>{happyRing}{historyNote}</div>
         {weeklyBlock}
         {sectionTitle("The areas")}
         <div style={{ ...card, padding: "2px 16px" }}>{AREAS.map((a, i) => areaRow(a, i === AREAS.length - 1))}</div>
@@ -333,7 +339,7 @@ export default function App() {
   const hero = (a: Area) => (
     <div style={{ ...col(10), alignItems: "center", padding: "10px 0 4px" }}>
       {ring(a.score, 168, 13,
-        a.score === null ? <>{soon()}</> : <><span style={num(56)}>{a.score}</span><span style={{ ...caps, fontSize: 10, lineHeight: "1.2", letterSpacing: "0.14em", color: K.t2 }}>{a.name}</span></>)}
+        a.score === null ? <>{a.scoreLabel ? <span style={{ ...caps, fontSize: 11, lineHeight: "1.2", color: K.t3, letterSpacing: "0.06em" }}>{a.scoreLabel}</span> : soon()}</> : <><span style={num(56)}>{a.score}</span><span style={{ ...caps, fontSize: 10, lineHeight: "1.2", letterSpacing: "0.14em", color: K.t2 }}>{a.name}</span></>)}
     </div>
   );
   const tipCard = (t: string | null) => t ? (
@@ -933,11 +939,15 @@ export default function App() {
       <span style={{ ...lbl, padding: "0 2px" }}>From {agentLabel("work")}, updated {longDate(L.updated)}</span>
     </>
   );
-  const kindColor = { scaduta: K.low, urgente: K.weak, aperta: K.t3, pagata: K.good } as const;
+  const kindColor: Record<string, string> = { "missed payment": K.low, "to check": K.low, document: K.t2, "expired signature": K.weak, "due soon": K.weak, open: K.t3, "on track": K.t2, paid: K.good, closed: K.t3, cancelled: K.t3, resolved: K.good };
+  const shownScadenze = scadenze.filter((x) => x.track !== "regular");
+  const regularN = scadenze.length - shownScadenze.length;
   const financesExtra = (
     <>
+      {blk(sectionTitle("Partial assessment"), <div style={card}><span style={txt}>Account coverage is not available. Overall wealth and liquidity are not scored, and a missing balance sheet is not zero.</span></div>)}
       {blk(sectionTitle("Deadlines", SCADENZE_UPDATED ? <span style={lbl}>updated {shortDate(SCADENZE_UPDATED)}</span> : undefined),
-      scadenze.length ? listCard(scadenze.map((x) => ({ title: x.cosa, sub: `${x.entita} · ${x.scadenza}${/\d/.test(x.importo) ? ` · ${x.importo} €` : ""} · ${x.chi}`, right: ({ scaduta: "overdue", urgente: "urgent", aperta: "open", pagata: "paid" } as Record<string, string>)[x.kind] ?? x.kind, color: kindColor[x.kind] }))) : emptyCard("No deadlines logged."))}
+      shownScadenze.length ? listCard(shownScadenze.map((x) => ({ title: x.cosa, sub: `${x.entita} · ${x.scadenza}${/\d/.test(x.importo) ? ` · ${x.importo} €` : ""} · ${x.chi}`, right: x.kind, color: kindColor[x.kind] ?? K.t2 }))) : emptyCard(regularN ? "No deadline that needs an action." : "No deadlines logged.", false))}
+      {regularN ? blk(sectionTitle("Automatic debits"), <div style={card}><span style={txt}>On track, no payment anomaly. They are not to-dos one by one.</span></div>) : null}
     </>
   );
   // relationships: birthdays in the next 60 days, events in the next 60 days

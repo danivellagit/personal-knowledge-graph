@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSyn
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { webcrypto as wc, randomBytes, createHash } from "node:crypto";
+import vm from "node:vm";
 import * as esbuild from "esbuild";
 import { AREA_MODULES } from "./area-modules.mjs";
 import { readTraining } from "./training.mjs";
@@ -330,6 +331,81 @@ export const NIGHT_FACTORS: unknown = ${JSON.stringify(bodyCards.factors)};
 export const LIFE_HEALTH_HISTORY: { date: string; total: number | null; areas?: Record<string, number | null>; source: string }[] = ${JSON.stringify(lhOld.map((r) => ({ date: r.date, total: r.total, areas: r.areas, source: r.source })))};
 export const BODY_HISTORY: { date: string; source: string; sleep: number | null; recovery: number | null; strain: number | null; nutrition: number | null; training: number | null; today: number | null; n: number; gym?: number | null; sport?: number | null }[] = ${JSON.stringify(h)};\n`;
 
+// Food log (data/food/food-YYYY-MM-DD.md) is the source of truth for what was eaten.
+// body.json and the body days keep burn, steps, sleep and workouts; meals and the eaten
+// totals are read from the food file whenever one exists, so a calorie run cannot leave a
+// day showing burn with eaten 0.
+function readFoodDays(root) {
+  const dir = join(root, "data/food");
+  const out = new Map();
+  if (!existsSync(dir)) return out;
+  const grab = (line, lab) => {
+    const m = new RegExp("(?<![\\w-])" + lab + "\\s+~?(\\d+(?:[.,]\\d+)?)", "i").exec(line);
+    return m ? Number(m[1].replace(",", ".")) : null;
+  };
+  const names = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", drink: "Drink", dinner: "Dinner", colazione: "Breakfast", pranzo: "Lunch", merenda: "Snack", spuntino: "Snack", bevanda: "Drink", aperitivo: "Drink", cena: "Dinner" };
+  for (const f of readdirSync(dir).filter((x) => /^food-\d{4}-\d{2}-\d{2}\.md$/.test(x))) {
+    const md = readFileSync(join(dir, f), "utf8").replace(/^---[\s\S]*?---\n/, "");
+    const meals = [];
+    for (const chunk of md.split(/^(?=## ~?\d{2}:\d{2})/m)) {
+      const h = /^## ~?(\d{2}:\d{2})(?:\s*[–-]\s*~?\d{2}:\d{2})? · (.+)$/m.exec(chunk);
+      const nut = /^- \*\*Nutrients:\*\*(.*)$/m.exec(chunk);
+      if (!h || !nut) continue;
+      const kcal = grab(nut[1], "energy");
+      if (kcal === null) continue;
+      const what = /^- \*\*What:\*\*\s*(.*)$/m.exec(chunk);
+      const kind = h[2].trim().toLowerCase().split(/[\s,]/)[0];
+      meals.push({
+        time: h[1],
+        name: names[kind] || h[2].trim(),
+        dish: (what ? what[1] : h[2]).replace(/\s+/g, " ").trim().slice(0, 240),
+        kcal, protein: grab(nut[1], "protein") ?? 0, carbs: grab(nut[1], "carbs") ?? 0,
+        fat: grab(nut[1], "fat") ?? 0, sugar: grab(nut[1], "sugar") ?? 0,
+        fibre: grab(nut[1], "fiber") ?? 0, salt: grab(nut[1], "salt") ?? 0,
+      });
+    }
+    if (!meals.length) continue;
+    const sum = (k) => Math.round(meals.reduce((a, m) => a + (m[k] || 0), 0) * 10) / 10;
+    out.set(f.slice(5, 15), {
+      meals, eatenKcal: Math.round(sum("kcal")), proteinG: sum("protein"),
+      carbsG: sum("carbs"), fatG: sum("fat"), sugarG: sum("sugar"), fibreG: sum("fibre"), saltG: sum("salt"),
+    });
+  }
+  return out;
+}
+function applyFood(day, food) {
+  if (!food) return;
+  day.meals = food.meals;
+  day.eatenKcal = food.eatenKcal;
+  day.proteinG = food.proteinG;
+  day.carbsG = food.carbsG;
+  day.fatG = food.fatG;
+  day.sugarG = food.sugarG;
+  day.fibreG = food.fibreG;
+  day.saltG = food.saltG;
+}
+function overlayFoodInPage(src) {
+  const decl = /^(?:export )?const DATA: .* = \{$/m.exec(src);
+  if (!decl) { console.error("food overlay: DATA declaration not found"); return src; }
+  const start = decl.index + decl[0].length - 1;
+  const marker = src.indexOf("// ==== DATA:END", start);
+  if (marker < 0 || src[start] !== "{") { console.error("food overlay: DATA span not found"); return src; }
+  const end = src.lastIndexOf("};", marker) + 1;
+  if (end <= start) { console.error("food overlay: DATA end not found"); return src; }
+  const js = esbuild.transformSync("const __v = (" + src.slice(start, end) + ");", { loader: "ts" }).code;
+  const ctx = {};
+  vm.runInNewContext(js + "\n__out = __v;", ctx);
+  const data = ctx.__out;
+  if (!data || !Array.isArray(data.days)) return src;
+  let n = 0;
+  for (const day of data.days) if (foodByDate.has(day.date)) { applyFood(day, foodByDate.get(day.date)); n++; }
+  console.log(`food overlay on page DATA: ${n}`);
+  const literal = JSON.stringify(data, null, 2).replace(/(^|[\s{,])"([A-Za-z_$][\w$]*)":/g, "$1$2:");
+  return src.slice(0, start) + literal + src.slice(end);
+}
+const foodByDate = readFoodDays(kb);
+console.log(`food log: ${foodByDate.size} days`);
+
 // 2b. body days (data/body/body-YYYY-MM-DD.md, written by the 30-minute routine) -> Day objects for the Body history backfill
 const bodyDays = [];
 {
@@ -349,11 +425,13 @@ const bodyDays = [];
       const kc = /· (\d+) kcal/.exec(m[5]);
       workouts.push({ time: m[1], name: m[2], status: "done", detail: "", kind: KIND[m[2].toLowerCase()] || "sport", durationMin: Number(m[3]), avgHr: num(m[4]), kcal: kc ? Number(kc[1]) : null });
     }
-    bodyDays.push({ date, eatenKcal: null, proteinG: null, activeKcal: act ? act[1] : null, basalKcal: bas ? bas[1] : null,
+    const dayRow = { date, eatenKcal: null, proteinG: null, activeKcal: act ? act[1] : null, basalKcal: bas ? bas[1] : null,
       burnedKcal: act && bas ? act[1] + bas[1] : null, fitbitTotalKcal: num(fv("kcal")), steps: num(fv("steps")), incomplete: false, note: null, meals: [], workouts,
       sleepMin, deepMin: num(fv("deep_min")), remMin: num(fv("rem_min")), rhr: num(fv("rhr")), hrvMs: num(fv("hrv_ms")),
       bedtime: fv("bed") || null, wakeTime: fv("wake") || null, inBedMin: sleepMin !== null ? sleepMin + (awakeMin ?? 0) : null, awakeMin, wakeups: null, napMin: num(fv("nap_min")),
-      spo2: num(fv("spo2")), spo2Low: num(fv("spo2_low")), breathing: num(fv("breathing")), tempDev: num(fv("temp_dev")), hrSleepMin: num(fv("hr_sleep_min")) });
+      spo2: num(fv("spo2")), spo2Low: num(fv("spo2_low")), breathing: num(fv("breathing")), tempDev: num(fv("temp_dev")), hrSleepMin: num(fv("hr_sleep_min")) };
+    applyFood(dayRow, foodByDate.get(date));
+    bodyDays.push(dayRow);
   }
 }
 
@@ -411,6 +489,11 @@ for (const [f, tpl] of Object.entries(AREA_MODULES)) {
   const p = join(dataDir, f + ".json");
   if (!existsSync(p)) { console.error(`missing ${p} (run python3 tools/happiness.py validate)`); process.exit(6); }
   const v = JSON.parse(readFileSync(p, "utf8"));
+  if (f === "body" && Array.isArray(v.days)) {
+    let n = 0;
+    for (const day of v.days) if (foodByDate.has(day.date)) { applyFood(day, foodByDate.get(day.date)); n++; }
+    console.log(`food overlay on DATA.days: ${n}`);
+  }
   writeFileSync(join(work, "data", f + ".ts"), `// generated by build.mjs from data/happiness/${f}.json, do not edit\n` + tpl.replace("__VALUE__", () => JSON.stringify(v)));
 }
 // weekly conclusion on Home: data/happiness/weekly-summary.json (tools/weekly_summary.py), null = block hidden
@@ -420,6 +503,7 @@ for (const [f, tpl] of Object.entries(AREA_MODULES)) {
   writeFileSync(join(work, "data", "weekly.ts"), `// generated by build.mjs from data/happiness/weekly-summary.json, do not edit\nexport const WEEKLY: { week: string; from: string; to: string; generatedAt: string; conclusion: string[]; good: string[]; bad: string[]; improve: string[] } | null = ${JSON.stringify(v && { week: v.week, from: v.from, to: v.to, generatedAt: v.generatedAt, conclusion: v.conclusion, good: v.good, bad: v.bad, improve: v.improve })};\n`);
   console.log(`weekly summary: ${v ? v.week : "none"}`);
 }
+full = overlayFoodInPage(full);
 writeFileSync(join(work, "health-full.tsx"), full);
 // owner, areas and timezone for app.tsx / scores.ts (from config.local.yml life_app.*; no secret in here)
 writeFileSync(join(work, "life-config.ts"), `// generated by build.mjs from life_config.py, do not edit

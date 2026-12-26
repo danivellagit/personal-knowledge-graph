@@ -1,16 +1,17 @@
 // Build-time only (run in Node by build.mjs, never bundled into the app): the numbers the app shows, as JSON, for the
 // MD recaps in data/happiness/ (tools/happiness.py recap). Same code as the app (scores.ts), so the recap cannot drift.
 import { DATA, MEDICAL } from "./health-core";
-import { secWeek, secLong, AREAS, HAPPINESS, HAPPINESS_TODAY, LIFE_HEALTH_DAYS, WEAKEST, BODY_LONG, BODY_HISTORY_DAYS, bodyDaily, bodyFacts, medFacts, scadenze, sleepDebt, debtText, PACE, todayISO } from "./scores";
+import { secWeek, secLong, AREAS, HAPPINESS, HAPPINESS_TODAY, HOME, LIFE_HEALTH_DAYS, WEAKEST, BODY_LONG, BODY_HISTORY_DAYS, bodyDaily, bodyFacts, medFacts, scadenze, sleepDebt, debtText, PACE, todayISO } from "./scores";
 
 const debt = sleepDebt(DATA.today);
 const c = bodyFacts;
 export const RECAP = {
   todayISO, dataToday: DATA.today, dataUpdatedAt: DATA.updatedAt, medicalUpdated: MEDICAL.updated,
-  // happiness = the Home number (average of the daily totals over the last 90 closed days); happinessToday = today's total
+  // happiness = the Home number (today's total); happinessMean = the average of the closed days; happinessToday = today's total
   happiness: HAPPINESS, happinessToday: HAPPINESS_TODAY, lifeHealthDays: LIFE_HEALTH_DAYS,
+  happinessMean: HOME.mean, happinessMeanFrom: HOME.meanFrom, happinessMeanTo: HOME.meanTo,
   weakest: WEAKEST ? { id: WEAKEST.id, name: WEAKEST.name, tip: WEAKEST.tip } : null,
-  areas: AREAS.map((a) => ({ id: a.id, name: a.name, agents: a.agents, score: a.score, tip: a.tip,
+  areas: AREAS.map((a) => ({ id: a.id, name: a.name, agents: a.agents, score: a.score, scoreLabel: a.scoreLabel ?? null, tip: a.tip,
     subs: a.subs.map((s) => ({ key: s.key, name: s.name, score: s.score, line: s.line, tip: s.tip ?? null, ring: s.ring ? s.ring.label : null })) })),
   body: {
     today: bodyDaily(DATA.today), lungo: BODY_LONG, historyDays: BODY_HISTORY_DAYS,
@@ -25,5 +26,5 @@ export const RECAP = {
   medical: { score: medFacts.score, items: medFacts.items, borderline: medFacts.borderline, overdue: medFacts.overdue,
     lab: MEDICAL.lab, nextLabs: MEDICAL.nextLabs, watch: MEDICAL.watch,
     next: medFacts.next.slice(0, 5).map((x) => ({ title: x.title, dueText: x.dueText, status: x.status })) },
-  scadenze: scadenze.map((x) => ({ cosa: x.cosa, entita: x.entita, scadenza: x.scadenza, importo: x.importo, chi: x.chi, stato: x.stato, kind: x.kind })),
+  scadenze: scadenze.map((x) => ({ cosa: x.cosa, entita: x.entita, scadenza: x.scadenza, importo: x.importo, chi: x.chi, stato: x.stato, kind: x.kind, risk: x.risk, track: x.track })),
 };

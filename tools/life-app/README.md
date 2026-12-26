@@ -96,6 +96,16 @@ ciphertext. Leave it off and the app is read-only.
 [`DATA-MODEL.md`](DATA-MODEL.md) (generated from the validator's schema). `python3 tools/happiness.py validate` must
 pass before every build; `python3 tools/happiness.py check` lists files that are stale for their owner.
 
+## Home number and finances
+
+The big Home number is today's Life Health total. The mean of the closed days in the last 90 days is shown beside it (count, first date, last date) and is not substituted for today. If today has no total, the orb says "No total today". Closed history rows are only read.
+
+The food log (`data/food/food-YYYY-MM-DD.md`), when present, is the source of what was eaten: meals and eaten totals are read from it for the matching day, including older body days used by the history.
+
+The Finances area score is wealth, which the deadlines table and the monthly figures cannot support, so it stays null, labelled "partial assessment", and stays out of Life Health. Missing data is not zero. The deadlines row is a compliance count (`src/finanze-logic.mjs`): only a documented missed payment, or an overdue obligation with no proof, lowers it. A regular automatic debit is on track, not a to-do and not a penalty. A completed medical check (`status: done`) is not overdue and is not listed as next.
+
+Tests: `node --test tools/life-app/tests/finanze-logic.test.mjs tools/life-app/tests/home-health.test.mjs` (synthetic rows only).
+
 ## Files
 
 | file | role |

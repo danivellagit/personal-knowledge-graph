@@ -186,7 +186,7 @@ SCHEMA = {
                                                         "bar?": {"v": "num", "lo": N("num"), "hi": N("num"), "min": "num", "max": "num"}}]}],
                "watch": "str",
                "checks": [{"title": "str", "sub": "str", "due": N("date"), "dueText": "str",
-                           "status": E("in-progress", "waiting", "to-do", "proposed", "optional", "undecided")}],
+                           "status": E("in-progress", "waiting", "to-do", "proposed", "optional", "undecided", "done")}],
                "meds": [{"name": "str", "dose": "str"}],
                "visits": [{"date": "date", "title": "str"}],
                "family": "str",
@@ -408,10 +408,11 @@ def cmd_recap(scores=None):
     stamp = dt.datetime.now().strftime("%Y-%m-%dT%H:%M")
     head = lambda title: ["---", "type: recap", "updated: %s" % R.get("todayISO"), "---", GEN_MARK + " on %s from %s; never edit by hand -->" % (stamp, os.path.relpath(sp, ROOT)), "", "# " + title, "", "Owner: [[_me]].", ""]
     L = head("Life Health")
-    L += ["- Life Health (Home): %s, over %s closed day(s); today %s" % (sc(R.get("happiness")), R.get("lifeHealthDays"), sc(R.get("happinessToday"))), ""]
+    L += ["- Life Health (Home): %s, today's total" % sc(R.get("happiness")), ""]
+    L += ["- Average of closed days: %s, over %s closed day(s), from %s to %s" % (sc(R.get("happinessMean")), R.get("lifeHealthDays", "UNKNOWN"), R.get("happinessMeanFrom") or "UNKNOWN", R.get("happinessMeanTo") or "UNKNOWN"), ""]
     L += ["| Area | Score | Agents | Tip |", "| --- | --- | --- | --- |"]
     for a in R.get("areas", []):
-        L.append("| %s | %s | %s | %s |" % (esc(a["name"]), sc(a["score"]), esc(a.get("agents")), esc(a.get("tip"))))
+        L.append("| %s | %s | %s | %s |" % (esc(a["name"]), sc(a["score"]) if a.get("score") is not None or not a.get("scoreLabel") else esc(a.get("scoreLabel")), esc(a.get("agents")), esc(a.get("tip"))))
     files = {"happiness.md": L}
     for a in R.get("areas", []):
         M = head(a["name"])

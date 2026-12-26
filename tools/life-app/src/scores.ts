@@ -11,6 +11,8 @@ import { GROWTH } from "./data/growth";
 import { LIFE_AREA } from "./data/life";
 import { SCADENZE, BODY_HISTORY, SLEEP_BODY, SLEEP_NEED, BODY_DAYS, LIFE_HEALTH_HISTORY } from "./gen";
 import { LIFE } from "./life-config";
+import { pickAction, finanzeModel, WEALTH_LINE, AREA_LABEL } from "./finanze-logic.mjs";
+import { homeHealthView } from "./home-health.mjs";
 // display name, agent label and weight of each area come from config.local.yml (life_app.areas.<id>, tools/life-app/life_config.py)
 const AC = (id: string) => LIFE.areas.find((a) => a.id === id) ?? { id, name: id, agents: "", weight: 1, enabled: true };
 const agentOf = (id: string, i = 0): string => (AC(id).agents.split(",")[i] ?? AC(id).agents.split(",")[0] ?? "").trim();
@@ -18,7 +20,7 @@ const agentOf = (id: string, i = 0): string => (AC(id).agents.split(",")[i] ?? A
 export type AreaId = "body" | "health" | "work" | "finances" | "relationships" | "growth" | "life";
 // ring: what the hub ring shows when it is not the 0-100 score (Effort shows the strain 0-21, as in its page)
 export type Sub = { key: string; name: string; score: number | null; line: string; tip?: string | null; ring?: { label: string; frac: number } | null };
-export type Area = { id: AreaId; name: string; agents: string; score: number | null; subs: Sub[]; tip: string | null };
+export type Area = { id: AreaId; name: string; agents: string; score: number | null; scoreLabel?: string | null; subs: Sub[]; tip: string | null };
 
 const STATUS: Record<Status, number> = { good: 85, "watch": 60, critical: 30 };
 // weakest weighs more; below the minimum threshold the total cannot be high
@@ -259,9 +261,9 @@ export const medFacts = (() => {
   let f = items.length ? (items.length - borderline * 0.5) / items.length : null;
   const age = daysBetween(MEDICAL.lab.date, todayISO);
   if (f !== null && age > 365) f *= 0.85;
-  const overdue = MEDICAL.checks.filter((c: MedCheck) => c.due !== null && c.due < todayISO).length;
+  const overdue = MEDICAL.checks.filter((c: MedCheck) => c.status !== "done" && c.due !== null && c.due < todayISO).length;
   const score = f === null ? null : Math.round(clamp(f * 100 - 5 * overdue - 10 * MEDICAL.lab.outOfRange, 1, 100));
-  const next = [...MEDICAL.checks].filter((c) => c.due !== null).sort((a, b) => ((a.due as string) < (b.due as string) ? -1 : 1));
+  const next = [...MEDICAL.checks].filter((c) => c.status !== "done" && c.due !== null).sort((a, b) => ((a.due as string) < (b.due as string) ? -1 : 1));
   return { items: items.length, borderline, score, labAgeDays: age, overdue, next };
 })();
 const health = ((): Area => {
@@ -295,33 +297,32 @@ const work = ((): Area => {
 })();
 
 // ---------- Finances ----------
-// a deadline is a date at the start of the field ("30/11/2026 (da confermare)") or "N days dal DATE"; other dates (e.g. "sollecitata 10/09/2026") are not deadlines
-const itDate = (t: string): string | null => {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(t.trim()); if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-  const g = /^(\d+)\s+days\s+dal\s+(\d{2})\/(\d{2})\/(\d{4})/.exec(t.trim()); if (g) return addDays(`${g[4]}-${g[3]}-${g[2]}`, Number(g[1]));
-  return null;
-};
-// the Stato column wins over the date: a paid row ("pagata", "pagato", ...) is never overdue or urgent; any other status keeps the date rules
-export type Scad = (typeof SCADENZE)[number] & { kind: "scaduta" | "urgente" | "aperta" | "pagata"; due: string | null };
-const isPaid = (stato: string | null | undefined): boolean => /^(pagat[aoie]|paid)\b/i.test((stato ?? "").trim());
-export const scadenze: Scad[] = SCADENZE.map((x) => {
-  const due = itDate(x.scadenza);
-  const kind: Scad["kind"] = isPaid(x.stato) ? "pagata" : /scadut|overdue/i.test(x.scadenza) || (due !== null && due < todayISO) ? "scaduta" : /subito|asap|immediately/i.test(x.scadenza) || (due !== null && daysBetween(todayISO, due) <= 14) ? "urgente" : "aperta";
-  return { ...x, kind, due };
-}).sort((a, b) => { const o = { scaduta: 0, urgente: 1, aperta: 2, pagata: 3 }; return o[a.kind] - o[b.kind] || ((a.due ?? "9") < (b.due ?? "9") ? -1 : 1); });
+// Rules live in finanze-logic.mjs (tested on synthetic rows). The area score is wealth, which this
+// data cannot support, so it stays null and out of Life Health. The deadlines number is compliance
+// only: documented anomalies and overdue obligations with no proof. A regular automatic debit is
+// neither. Spending and margin stay on their own rows; they do not fill in a missing balance sheet.
+export type ScadKind = "missed payment" | "to check" | "document" | "expired signature" | "due soon" | "open" | "on track" | "paid" | "closed" | "cancelled" | "resolved";
+export type Scad = (typeof SCADENZE)[number] & { kind: ScadKind; due: string | null; risk: "payment" | "to_check" | "document" | "signature" | "none"; weight?: number; action: boolean; operational: boolean; track: "anomaly" | "obligation" | "gap" | "regular" | "done"; calendar: string; reminder?: boolean; plan?: boolean };
+const mineWord = (chi: string) => LIFE.ownerWords.some((w) => new RegExp(`(^|[^\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\p{L}])`, "iu").test(chi));
+const finModel = finanzeModel(SCADENZE, todayISO, {
+  assets: null, liabilities: null, liquidity: null, equity: null,
+  monthlyIn: FINANCES.expenses?.monthlyIn ?? null, monthlyCost: FINANCES.expenses?.monthlyCost ?? null, runwayMonths: FINANCES.runway?.months ?? null,
+});
+export const scadenze: Scad[] = finModel.classified as Scad[];
 const finances = ((): Area => {
   const F = FINANCES;
-  const over = scadenze.filter((x) => x.kind === "scaduta").length, urg = scadenze.filter((x) => x.kind === "urgente").length, open = scadenze.filter((x) => x.kind === "aperta").length;
-  const sScore = scadenze.length ? Math.round(clamp(100 - 10 * over - 5 * urg - 1.5 * open, 5, 100)) : null;
+  const C = finModel.compliance;
+  const act = pickAction(scadenze, (x) => mineWord(x.chi));
   const expenses = F.expenses ? Math.round(clamp((F.expenses.monthlyIn / F.expenses.monthlyCost) * 100, 1, 100)) : null;
   const marg = F.runway ? Math.round(clamp((F.runway.months / 6) * 100, 1, 100)) : null;
-  const mine = scadenze.find((x) => (x.kind === "scaduta" || x.kind === "urgente") && LIFE.ownerWords.some((w) => new RegExp(`(^|[^\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu").test(x.chi)));
+  const tip = act ? `${act.cosa}${act.importo && /\d/.test(act.importo) ? ` (${act.importo}\u00A0€)` : ""}.` : F.verdict?.steps[0] ?? null;
   const subs: Sub[] = [
-    { key: "scadenze", name: "Taxes and deadlines", score: sScore, line: scadenze.length ? `${over} overdue · ${urg} urgent · ${open} open` : "Coming", tip: mine ? `${mine.cosa}${mine.importo && /\d/.test(mine.importo) ? ` (${mine.importo}\u00A0€)` : ""}.` : F.verdict?.steps[0] ?? null },
-    { key: "expenses", name: "Spending covered", score: expenses, line: F.expenses ? "Income and spending this month" : "Coming · whether this month's income comfortably covers spending" },
-    { key: "runway", name: "Margin", score: marg, line: F.runway ? `${F.runway.months} months of spending covered` : "Coming · how many months of spending your savings cover" },
+    { key: "scadenze", name: "Taxes and deadlines", score: C.score, line: C.line, tip },
+    { key: "health", name: "Financial health", score: null, line: WEALTH_LINE },
+    { key: "expenses", name: "Spending covered", score: expenses, line: F.expenses ? "Income and spending this month, not wealth" : "Coming · whether this month's income comfortably covers spending" },
+    { key: "runway", name: "Margin", score: marg, line: F.runway ? `${F.runway.months} months of spending covered, not wealth` : "Coming · how many months of spending your savings cover" },
   ];
-  return { id: "finances", name: AC("finances").name, agents: AC("finances").agents, score: combine(subs.map((s) => s.score)), subs, tip: subs[0].tip ?? null };
+  return { id: "finances", name: AC("finances").name, agents: AC("finances").agents, score: finModel.areaScore, scoreLabel: AREA_LABEL, subs, tip };
 })();
 
 // ---------- Relationships ----------
@@ -354,11 +355,11 @@ const combineWeighted = (xs: { score: number | null; w: number }[]): number | nu
 };
 // the day's overall total (combine over the areas, as before); written once a day to data/happiness/life-health-history.json
 export const HAPPINESS_TODAY = combineWeighted(AREAS.map((a) => ({ score: a.score, w: AC(a.id).weight })));
-// Life Health on Home = a long-term score: the average of the daily totals over the last 90 closed days (today excluded: its
-// data is incomplete in the morning); grows from the history on record; no closed day yet = today's total
-const LH_CLOSED = LIFE_HEALTH_HISTORY.filter((h) => h.date < todayISO && h.date >= addDays(todayISO, -LONG_DAYS) && isNum(h.total));
-export const LIFE_HEALTH_DAYS = LH_CLOSED.length;
-export const HAPPINESS: number | null = LH_CLOSED.length ? Math.round(avg(LH_CLOSED.map((h) => h.total)) as number) : HAPPINESS_TODAY;
+// The big Home number is today's total. The mean of closed days is shown beside it and is not substituted for today.
+// Closed history rows are only read here.
+export const HOME = homeHealthView({ today: HAPPINESS_TODAY, history: LIFE_HEALTH_HISTORY, todayISO, windowDays: LONG_DAYS });
+export const LIFE_HEALTH_DAYS = HOME.meanDays;
+export const HAPPINESS: number | null = HOME.primary;
 export const WEAKEST: Area | null = [...AREAS].filter((a) => a.score !== null).sort((a, b) => (a.score as number) - (b.score as number))[0] ?? null;
 
 // ---------- pace of aging (Life only: needs the long history) ----------
