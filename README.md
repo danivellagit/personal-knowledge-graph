@@ -71,7 +71,7 @@ The graph mechanics described below exist to serve this rule. They don't replace
 
 **Optional modules**, each switched on in `config.local.yml` and documented in [`anatomy.md`](anatomy.md):
 
-- **Agents**: eleven ready-made roles with a memory, each with suggested routines ([details below](#agents-memory-and-routines)).
+- **Agents**: twelve ready-made roles with a memory, each with suggested routines ([details below](#agents-memory-and-routines)).
 - **The body layer**: wearable data (sleep, heart, sessions) becomes one node per day and is matched by time to who you saw and where. It also includes a food log, a training log and lab reports (`tools/body.py`, `body-pull.sh`, `food.py`, `calories.py`, `sleep_fields.py`).
 - **The location layer**: your phone's GPS (through the Overland app and a small receiver you host) plus a Google Maps Timeline export, both kept outside the repo. A meeting can get a place without anyone mentioning it (`tools/location.py`, `location-pull.sh`).
 - **[The Life App](#the-life-app)**: your whole life on one encrypted phone screen.
@@ -197,13 +197,13 @@ personal-knowledge-graph/
 
 An agent here is **a role with a memory**. It talks to you, reads the parts of the graph its job needs, and writes back what it learns, so each conversation starts where the last one ended. The graph is the shared memory, and an agent is one way of using it. The full rules are in [`agents/README.md`](agents/README.md).
 
-**Eleven roles ship ready to use, without names:**
+**Twelve roles ship ready to use, without names:**
 
 | | | | |
 | --- | --- | --- | --- |
 | `fitness-coach` | `psychologist` | `linkedin-coach` | `best-friend` |
 | `accountant` | `health-advisor` | `tech-maintainer` | `english-teacher` |
-| `recruiter` | `legal` | `agent-manager` | |
+| `recruiter` | `legal` | `agent-manager` | `travel-planner` |
 
 Work-day, website and brand agents are deliberately not part of this module: they belong in a work repo of their own (`python3 tools/agents/create_agent.py --new <role>` scaffolds any other role you want).
 

@@ -78,6 +78,8 @@ anything else:
     legal deadline, a contract, a letter to a lawyer → `legal`
   - how the agents are doing, who is stuck, a retrospective of the agents, two agents clashing or a
     dropped handover → `agent-manager`
+  - a personal trip or weekend, a flight, a hotel, an itinerary, a check-in, a boarding pass →
+    `travel-planner` (work trips are not its job)
 
   Each agent gets a persona name when the owner creates it (`tools/agents/create_agent.py`, which
   fills `persona:` in its `AGENT.md`); a message that uses that name means that agent. A `persona:`
